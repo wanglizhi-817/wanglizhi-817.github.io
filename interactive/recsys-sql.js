@@ -56,7 +56,7 @@
         q(el,'[data-sampled-pos]').setAttribute('width',String(p*.0032));q(el,'[data-sampled-neg]').setAttribute('x',String(p*.0032));q(el,'[data-sampled-neg]').setAttribute('width',String(n*.0032));};
       ctr.addEventListener('input',update);rate.addEventListener('input',update);update();
     } else if(kind==='check') {
-      const inputs=[...el.querySelectorAll('input[type=checkbox]')];const key='lizi-stack-recsys-sql-check-v1';
+      const inputs=[...el.querySelectorAll('input[type=checkbox]')];const key='lizi-stack-recsys-sql-check-v2:'+location.pathname;
       try{const stored=JSON.parse(localStorage.getItem(key)||'[]');inputs.forEach((input,i)=>{input.checked=stored[i]===true;});}catch{}
       const update=()=>{const states=inputs.map(input=>input.checked);const count=states.filter(Boolean).length;q(el,'[data-progress]').value=count;set(el,'[data-count]',count+' / '+inputs.length);try{localStorage.setItem(key,JSON.stringify(states));}catch{}};
       for(const input of inputs) input.addEventListener('change',update);update();
