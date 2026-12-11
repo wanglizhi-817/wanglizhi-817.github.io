@@ -1,0 +1,1194 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="以通用 Feed 推荐系统为例，系统掌握 MaxCompute SQL 的聚合、关联、窗口、字符串、日期、序列加工、标签归因及数据质量检查。附可交互示例与完整精排样本 SQL。"><meta name="author" content="吃栗子不"><meta name="baidu-site-verification" content="codeva-UTnt62xb33"><meta name="robots" content="index,follow"><meta name="theme-color" content="#f7f7f5"><link rel="canonical" href="https://lizistack.cn/notes/recommender-systems-sql/"><link rel="icon" href="/avatar-96.jpg" type="image/jpeg"><link rel="apple-touch-icon" href="/avatar-192.jpg"><link rel="alternate" type="application/rss+xml" title="LIZI STACK RSS" href="/rss.xml"><meta property="og:type" content="article"><meta property="og:site_name" content="LIZI STACK"><meta property="og:title" content="推荐算法工程师的 SQL 实战手册：从埋点到训练样本 · LIZI STACK"><meta property="og:description" content="以通用 Feed 推荐系统为例，系统掌握 MaxCompute SQL 的聚合、关联、窗口、字符串、日期、序列加工、标签归因及数据质量检查。附可交互示例与完整精排样本 SQL。"><meta property="og:url" content="https://lizistack.cn/notes/recommender-systems-sql/"><meta property="og:image" content="https://lizistack.cn/avatar-264.jpg"><meta property="og:image:width" content="264"><meta property="og:image:height" content="264"><meta property="og:image:alt" content="吃栗子不 · LIZI STACK"><meta property="og:locale" content="zh_CN"><meta property="article:published_time" content="2026-12-11T00:00:00.000Z"><meta property="article:modified_time" content="2026-12-11T00:00:00.000Z"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="推荐算法工程师的 SQL 实战手册：从埋点到训练样本 · LIZI STACK"><meta name="twitter:description" content="以通用 Feed 推荐系统为例，系统掌握 MaxCompute SQL 的聚合、关联、窗口、字符串、日期、序列加工、标签归因及数据质量检查。附可交互示例与完整精排样本 SQL。"><meta name="twitter:image" content="https://lizistack.cn/avatar-264.jpg"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://lizistack.cn/about/#person","name":"吃栗子不","alternateName":"@吃栗子不","url":"https://lizistack.cn/about/","image":"https://lizistack.cn/avatar-264.jpg","jobTitle":"算法工程师","sameAs":["https://github.com/wanglizhi-817"],"knowsAbout":["推荐系统","Large Language Models","AI Agents","RAG"]},{"@type":"Blog","@id":"https://lizistack.cn/#blog","name":"LIZI STACK","alternateName":"吃栗子不","description":"吃栗子不的个人技术博客，记录推荐系统、LLM、Agent、RAG 与 AI 工程实践，以及论文精读和实验复盘。","url":"https://lizistack.cn/","inLanguage":["zh-CN","en"],"author":{"@id":"https://lizistack.cn/about/#person"}},{"@type":"WebPage","@id":"https://lizistack.cn/notes/recommender-systems-sql/#webpage","url":"https://lizistack.cn/notes/recommender-systems-sql/","name":"推荐算法工程师的 SQL 实战手册：从埋点到训练样本 · LIZI STACK","description":"以通用 Feed 推荐系统为例，系统掌握 MaxCompute SQL 的聚合、关联、窗口、字符串、日期、序列加工、标签归因及数据质量检查。附可交互示例与完整精排样本 SQL。","inLanguage":"zh-CN","isPartOf":{"@id":"https://lizistack.cn/#blog"}}]}</script><script defer src="https://lizi-stack-analytics.vercel.app/script.js" data-website-id="ab1698f1-144d-4350-a1d5-b3f1deb9f733" data-domains="lizistack.cn" data-exclude-search="true" data-exclude-hash="true" data-do-not-track="true"></script><title>推荐算法工程师的 SQL 实战手册：从埋点到训练样本 · LIZI STACK</title><link rel="stylesheet" href="/_astro/BaseLayout.84e0Ygmt.css"></head><body><a class="skip-link" href="#main">跳到正文</a><header class="site-header" data-pagefind-ignore><a class="brand" href="/" aria-label="LIZI STACK 首页"><span class="brand-wordmark">LIZI STACK</span></a><div class="header-actions"><nav class="desktop-nav" aria-label="主导航"><a class="active" href="/">文章</a><a href="/archive/">归档</a><a href="/resources/">资料</a><a href="/about/">关于</a></nav><div class="header-utilities"><a class="search-link" href="/search/" aria-label="搜索"><span aria-hidden="true">⌕</span><span>搜索</span></a><a class="language-switch" href="/en/" aria-label="切换语言"><span class="current-language">中</span><span>EN</span></a></div><details class="mobile-menu"><summary aria-label="菜单"><span class="menu-icon" aria-hidden="true"><i></i><i></i></span><span>菜单</span></summary><nav aria-label="主导航"><a class="active" href="/"><span class="mobile-nav-label">文章</span><span class="mobile-nav-state" aria-hidden="true"></span></a><a href="/archive/"><span class="mobile-nav-label">归档</span><span class="mobile-nav-state" aria-hidden="true"></span></a><a href="/resources/"><span class="mobile-nav-label">资料</span><span class="mobile-nav-state" aria-hidden="true"></span></a><a href="/about/"><span class="mobile-nav-label">关于</span><span class="mobile-nav-state" aria-hidden="true"></span></a></nav></details></div></header><main id="main" data-pagefind-body><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://lizistack.cn/notes/recommender-systems-sql/#article","url":"https://lizistack.cn/notes/recommender-systems-sql/","headline":"推荐算法工程师的 SQL 实战手册：从埋点到训练样本","description":"以通用 Feed 推荐系统为例，系统掌握 MaxCompute SQL 的聚合、关联、窗口、字符串、日期、序列加工、标签归因及数据质量检查。附可交互示例与完整精排样本 SQL。","datePublished":"2026-12-11T00:00:00.000Z","dateModified":"2026-12-11T00:00:00.000Z","author":{"@type":"Person","@id":"https://lizistack.cn/about/#person","name":"吃栗子不","url":"https://lizistack.cn/about/"},"isPartOf":{"@type":"Blog","@id":"https://lizistack.cn/#blog","name":"LIZI STACK"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://lizistack.cn/notes/recommender-systems-sql/#webpage"},"inLanguage":"zh-CN","keywords":["推荐系统","SQL","MaxCompute","数据工程","特征工程"],"wordCount":8523}</script><link rel="stylesheet" href="/interactive/recsys-sql.css"><script defer src="/interactive/recsys-sql.js"></script><article class="article wrap"><header class="article-header"><div class="post-meta article-meta" data-pagefind-ignore><a href="/topics/recommendation/">推荐系统</a><span class="article-meta__item"><span class="article-meta__separator" aria-hidden="true">·</span><time datetime="2026-12-11T00:00:00.000Z">2026.12.11</time></span><span class="article-meta__item"><span class="article-meta__separator" aria-hidden="true">·</span><span>阅读 30 分钟</span></span><span class="article-meta__item article-meta__views" data-article-views hidden><span class="article-meta__separator" aria-hidden="true">·</span><span><span data-article-pv></span> 次阅读</span></span></div><h1>推荐算法工程师的 SQL 实战手册：从埋点到训练样本</h1><p>以通用 Feed 推荐系统为例，系统掌握 MaxCompute SQL 的聚合、关联、窗口、字符串、日期、序列加工、标签归因及数据质量检查。附可交互示例与完整精排样本 SQL。</p></header><details class="mobile-toc" data-pagefind-ignore><summary>本篇目录</summary><nav class="table-of-contents" aria-label="本篇目录"><p>本篇目录</p><ol><li><a href="#1-推荐系统的数据生产链路" data-toc-link>1. 推荐系统的数据生产链路</a></li><li><a href="#2-sql-基础原理与速查" data-toc-link>2. SQL 基础原理与速查</a></li><li><a href="#3-建表查表与分区" data-toc-link>3. 建表、查表与分区</a></li><li><a href="#4-聚合函数countsumavgmaxmin" data-toc-link>4. 聚合函数：COUNT、SUM、AVG、MAX、MIN</a></li><li><a href="#5-join曝光标签与特征关联" data-toc-link>5. JOIN：曝光、标签与特征关联</a></li><li><a href="#6-窗口函数去重topk时间窗口" data-toc-link>6. 窗口函数：去重、TopK、时间窗口</a></li><li><a href="#7-条件空值与类型转换" data-toc-link>7. 条件、空值与类型转换</a></li><li><a href="#8-字符串json-与-kv-埋点解析" data-toc-link>8. 字符串、JSON 与 KV 埋点解析</a></li><li><a href="#9-日期函数与历史特征时间窗口" data-toc-link>9. 日期函数与历史特征时间窗口</a></li><li><a href="#10-序列复杂数据类型及特征工程" data-toc-link>10. 序列、复杂数据类型及特征工程</a></li><li><a href="#11-数学函数特征平滑与负采样" data-toc-link>11. 数学函数、特征平滑与负采样</a></li><li><a href="#12-完整实战ctr--ctcvr-精排样本" data-toc-link>12. 完整实战：CTR + CTCVR 精排样本</a></li><li><a href="#13-数据质量时间穿越与-ab-实验" data-toc-link>13. 数据质量、时间穿越与 AB 实验</a></li><li><a href="#14-分布式性能采样复现与调度" data-toc-link>14. 分布式性能、采样复现与调度</a></li><li><a href="#15-学习路线与能力验收" data-toc-link>15. 学习路线与能力验收</a></li><li><a href="#参考资料" data-toc-link>参考资料</a></li></ol></nav></details><div class="article-layout"><div class="article-content"><div class="prose"><p>推荐模型的上限往往不只取决于网络结构，还取决于数据是否可信。一次曝光究竟是什么？点击如何归因？历史行为在预测时是否已经可用？如果这些问题没有解决，再复杂的模型也可能只是在学习错误的数据。</p>
+<p>本文以通用电商 Feed 流为例，用 ODPS（MaxCompute）SQL 串起埋点、特征工程、精排样本、实验分析和性能优化。所有表名、字段、归因窗口及数字均为教学示例，不对应任何公司的内部系统；SQL 方言以公开 MaxCompute 文档为依据，尚未在实际 MaxCompute 项目执行，使用时需要结合数据类型版本、调度配置和业务口径验证。</p>
+<h2 id="1-推荐系统的数据生产链路">1. 推荐系统的数据生产链路</h2>
+<div class="rs-card rs-pipeline" aria-label="推荐数据生产链路">
+<div><strong>客户端 / 服务端埋点</strong><small>请求、曝光、点击、加购、成交</small></div>
+<span aria-hidden="true">↓</span>
+<div><strong>ODS 原始日志</strong><small>JSON / KV 解析、保留原始事件</small></div>
+<span aria-hidden="true">↓</span>
+<div><strong>DWD 明细数据</strong><small>去重、清洗、行为标准化</small></div>
+<span aria-hidden="true">↓</span>
+<div><strong>DWS / DIM 特征层</strong><small>用户画像、商品统计、行为序列</small></div>
+<span aria-hidden="true">↓</span>
+<div class="rs-accent"><strong>训练样本</strong><small>曝光 → 标签归因 → 特征关联</small></div>
+<span aria-hidden="true">↓</span>
+<div><strong>模型训练与线上实验</strong><small>离线评估、CTR / CVR / UV 价值</small></div>
+</div>
+<p>ODS 是原始数据，DWD 是清洗后的明细，DWS 通常是汇总或特征层，DIM 是维度数据，ADS 常用于应用输出。分层命名只是工程约定，不是 SQL 的要求。</p>
+<p>推荐精排常用的样本粒度是<strong>一次有效商品曝光</strong>，而非 user_id + item_id。相同用户可以反复看到同一个商品；服务端返回候选也不一定等于客户端实际展示。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>request_id / exposure_id</td>
+<td>推荐请求 ID、唯一曝光 ID</td>
+</tr>
+<tr>
+<td>event_id</td>
+<td>行为事件唯一标识，用于去重</td>
+</tr>
+<tr>
+<td>user_id / item_id</td>
+<td>用户、商品标识</td>
+</tr>
+<tr>
+<td>event_type</td>
+<td>exposure / click / pay</td>
+</tr>
+<tr>
+<td>event_ts / ingest_ts</td>
+<td>事件时间、日志到达时间（本文使用秒级时间戳）</td>
+</tr>
+<tr>
+<td>scene_id / position</td>
+<td>推荐场景、实际曝光位置</td>
+</tr>
+<tr>
+<td>recall_type / model_version</td>
+<td>召回通道、模型版本</td>
+</tr>
+<tr>
+<td>bucket_id</td>
+<td>实验分桶</td>
+</tr>
+<tr>
+<td>ds</td>
+<td>日期分区（yyyyMMdd）</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>曝光</th>
+<th>商品</th>
+<th style="text-align: right">click_label</th>
+<th style="text-align: right">pay_label</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>e001</td>
+<td>A</td>
+<td style="text-align: right">0</td>
+<td style="text-align: right">0</td>
+</tr>
+<tr>
+<td>e002</td>
+<td>B</td>
+<td style="text-align: right">1</td>
+<td style="text-align: right">0</td>
+</tr>
+<tr>
+<td>e003</td>
+<td>C</td>
+<td style="text-align: right">1</td>
+<td style="text-align: right">1</td>
+</tr>
+<tr>
+<td>e004</td>
+<td>D</td>
+<td style="text-align: right">0</td>
+<td style="text-align: right">0</td>
+</tr>
+</tbody>
+</table>
+<p>pay_label 在此指经过点击归因的联合转化标签。必须等标签观察窗口成熟，才能将缺失的反馈视为负样本。</p>
+<h2 id="2-sql-基础原理与速查">2. SQL 基础原理与速查</h2>
+<div class="rs-card rs-grain">
+<div><strong>普通函数</strong><span>▰ ▰ ▰ ▰ → ▰ ▰ ▰ ▰</span><small>IF / CAST / SUBSTR：通常一行进、一行出</small></div>
+<div><strong>聚合函数</strong><span>▰ ▰ ▰ ▰ → ▰</span><small>COUNT / SUM / WM_CONCAT：一组多行变一行</small></div>
+<div><strong>窗口函数</strong><span>▰ ▰ ▰ ▰ → ▰ ▰ ▰ ▰</span><small>ROW_NUMBER / LAG：跨行计算，保留粒度</small></div>
+<div><strong>表值函数</strong><span>▰ → ▰ ▰ ▰ ▰</span><small>EXPLODE：一行展开为零行或多行</small></div>
+</div>
+<p>理解数据粒度比背函数更重要。SQL 的简化逻辑执行顺序是 FROM / JOIN → WHERE → GROUP BY → HAVING → 窗口与 SELECT → DISTINCT → ORDER BY → LIMIT；物理执行计划可能不同。因此窗口编号 rn 通常应在外层过滤。</p>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>高频操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>查询与表管理</td>
+<td>SELECT、WHERE、LIMIT、DESC、SHOW、CREATE、ALTER、DROP</td>
+</tr>
+<tr>
+<td>分区写入</td>
+<td>PARTITION、INSERT OVERWRITE、INSERT INTO、MAX_PT、LIFECYCLE</td>
+</tr>
+<tr>
+<td>聚合</td>
+<td>GROUP BY、HAVING、COUNT、SUM、AVG、MAX、MIN</td>
+</tr>
+<tr>
+<td>序列聚合</td>
+<td>WM_CONCAT、COLLECT_LIST、COLLECT_SET</td>
+</tr>
+<tr>
+<td>关联</td>
+<td>INNER JOIN、LEFT JOIN、LEFT SEMI JOIN、SELF JOIN</td>
+</tr>
+<tr>
+<td>窗口</td>
+<td>ROW_NUMBER、RANK、DENSE_RANK、LAG、LEAD、SUM OVER</td>
+</tr>
+<tr>
+<td>条件与空值</td>
+<td>IF、CASE WHEN、COALESCE、NVL、NULLIF、IS NULL</td>
+</tr>
+<tr>
+<td>字符串</td>
+<td>CONCAT、CONCAT_WS、SPLIT、SPLIT_PART、KEYVALUE、SUBSTR</td>
+</tr>
+<tr>
+<td>日志解析</td>
+<td>GET_JSON_OBJECT、TRIM、REGEXP_EXTRACT、REGEXP_REPLACE</td>
+</tr>
+<tr>
+<td>日期</td>
+<td>TO_DATE、TO_CHAR、DATEADD、DATEDIFF、UNIX_TIMESTAMP、FROM_UNIXTIME</td>
+</tr>
+<tr>
+<td>复杂类型</td>
+<td>ARRAY、MAP、STRUCT、SIZE、EXPLODE、POSEXPLODE</td>
+</tr>
+<tr>
+<td>数学与采样</td>
+<td>LN、EXP、ROUND、FLOOR、GREATEST、LEAST、RAND、HASH、MOD</td>
+</tr>
+<tr>
+<td>集合与工程</td>
+<td>UNION ALL、DISTINCT、WITH AS、CAST、MAPJOIN、EXPLAIN</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-建表查表与分区">3. 建表、查表与分区</h2>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#E1E4E8">SHOW TABLES;</span></span>
+<span class="line"><span style="color:#F97583">DESC</span><span style="color:#E1E4E8"> dwd_feed_event;</span></span>
+<span class="line"><span style="color:#E1E4E8">SHOW PARTITIONS dwd_feed_event;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> exposure_id, user_id, item_id, event_ts</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> dwd_feed_event</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span></span>
+<span class="line"><span style="color:#F97583">LIMIT</span><span style="color:#79B8FF"> 100</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<p>先看表结构、分区及少量真实记录，再验证关联键唯一性。不要对数十亿行表无条件扫描。</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">CREATE</span><span style="color:#F97583"> TABLE</span><span style="color:#B392F0"> IF</span><span style="color:#F97583"> NOT</span><span style="color:#F97583"> EXISTS</span><span style="color:#E1E4E8"> ads_feed_train_sample (</span></span>
+<span class="line"><span style="color:#E1E4E8">    exposure_id STRING COMMENT </span><span style="color:#9ECBFF">'曝光ID'</span><span style="color:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E1E4E8">    request_id STRING,</span></span>
+<span class="line"><span style="color:#E1E4E8">    user_id STRING,</span></span>
+<span class="line"><span style="color:#E1E4E8">    item_id STRING,</span></span>
+<span class="line"><span style="color:#E1E4E8">    event_ts </span><span style="color:#F97583">BIGINT</span><span style="color:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E1E4E8">    click_label </span><span style="color:#F97583">BIGINT</span><span style="color:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E1E4E8">    pay_label </span><span style="color:#F97583">BIGINT</span><span style="color:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#E1E4E8">    user_ctr_7d DOUBLE,</span></span>
+<span class="line"><span style="color:#E1E4E8">    item_ctr_7d DOUBLE,</span></span>
+<span class="line"><span style="color:#E1E4E8">    click_seq STRING</span></span>
+<span class="line"><span style="color:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#E1E4E8">PARTITIONED </span><span style="color:#F97583">BY</span><span style="color:#E1E4E8"> (ds STRING)</span></span>
+<span class="line"><span style="color:#E1E4E8">LIFECYCLE </span><span style="color:#79B8FF">90</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<div class="rs-card rs-partitions"><strong>分区裁剪</strong><div><span>ds=20261128</span><span>ds=20261129</span><span>ds=20261130</span><span class="rs-selected">ds=20261201 · 本次读取</span></div><small>指定日期分区，不需要扫描无关日期。</small></div>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>原理与注意事项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>INSERT INTO</td>
+<td>追加；任务重跑可能重复</td>
+</tr>
+<tr>
+<td>INSERT OVERWRITE</td>
+<td>覆盖目标表或分区；适用于可重跑的每日样本</td>
+</tr>
+<tr>
+<td>CREATE TABLE AS SELECT</td>
+<td>快速生成实验表；应设置生命周期</td>
+</tr>
+<tr>
+<td>CREATE TABLE LIKE</td>
+<td>复制表结构，不复制数据</td>
+</tr>
+<tr>
+<td>ALTER TABLE ADD COLUMNS</td>
+<td>增加特征；检查下游写入字段顺序</td>
+</tr>
+<tr>
+<td>DROP TABLE / DROP PARTITION</td>
+<td>删除数据前必须核实目标与恢复方案</td>
+</tr>
+<tr>
+<td>MAX_PT</td>
+<td>最大非空一级分区；历史回补不能盲用最新分区</td>
+</tr>
+</tbody>
+</table>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">CREATE</span><span style="color:#F97583"> TABLE</span><span style="color:#B392F0"> IF</span><span style="color:#F97583"> NOT</span><span style="color:#F97583"> EXISTS</span><span style="color:#E1E4E8"> tmp_sample</span></span>
+<span class="line"><span style="color:#E1E4E8">LIFECYCLE </span><span style="color:#79B8FF">7</span><span style="color:#F97583"> AS</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> user_id, item_id, click_label</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> ads_feed_train_sample</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D">-- 动态分区列放在 SELECT 末尾</span></span>
+<span class="line"><span style="color:#F97583">INSERT</span><span style="color:#E1E4E8"> OVERWRITE </span><span style="color:#F97583">TABLE</span><span style="color:#E1E4E8"> ads_feed_train_sample </span><span style="color:#F97583">PARTITION</span><span style="color:#E1E4E8"> (ds)</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> exposure_id, request_id, user_id, item_id, event_ts,</span></span>
+<span class="line"><span style="color:#E1E4E8">       click_label, pay_label, user_ctr_7d, item_ctr_7d, click_seq, ds</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> tmp_full_sample</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">BETWEEN</span><span style="color:#9ECBFF"> '20261201'</span><span style="color:#F97583"> AND</span><span style="color:#9ECBFF"> '20261203'</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<p>静态分区的写入不需要在 SELECT 中重复输出 ds。LIFECYCLE 是存储生命周期规则，不是固定从事件发生时间起算。</p>
+<h2 id="4-聚合函数countsumavgmaxmin">4. 聚合函数：COUNT、SUM、AVG、MAX、MIN</h2>
+<table>
+<thead>
+<tr>
+<th>user_id</th>
+<th>item_id</th>
+<th style="text-align: right">price</th>
+<th style="text-align: right">event_ts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>u01</td>
+<td>A</td>
+<td style="text-align: right">100</td>
+<td style="text-align: right">1000</td>
+</tr>
+<tr>
+<td>u01</td>
+<td>B</td>
+<td style="text-align: right">200</td>
+<td style="text-align: right">2000</td>
+</tr>
+<tr>
+<td>u01</td>
+<td>B</td>
+<td style="text-align: right">200</td>
+<td style="text-align: right">3000</td>
+</tr>
+<tr>
+<td>u01</td>
+<td>C</td>
+<td style="text-align: right">NULL</td>
+<td style="text-align: right">4000</td>
+</tr>
+</tbody>
+</table>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> user_id,</span></span>
+<span class="line"><span style="color:#79B8FF">       COUNT</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">*</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> behavior_cnt,</span></span>
+<span class="line"><span style="color:#79B8FF">       COUNT</span><span style="color:#E1E4E8">(price) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> valid_price_cnt,</span></span>
+<span class="line"><span style="color:#79B8FF">       COUNT</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">DISTINCT</span><span style="color:#E1E4E8"> item_id) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> item_cnt,</span></span>
+<span class="line"><span style="color:#79B8FF">       SUM</span><span style="color:#E1E4E8">(price) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> total_price,</span></span>
+<span class="line"><span style="color:#79B8FF">       AVG</span><span style="color:#E1E4E8">(price) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> avg_price,</span></span>
+<span class="line"><span style="color:#79B8FF">       MAX</span><span style="color:#E1E4E8">(price) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> max_price,</span></span>
+<span class="line"><span style="color:#79B8FF">       MIN</span><span style="color:#E1E4E8">(price) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> min_price,</span></span>
+<span class="line"><span style="color:#79B8FF">       MAX</span><span style="color:#E1E4E8">(event_ts) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> last_click_ts,</span></span>
+<span class="line"><span style="color:#79B8FF">       MIN</span><span style="color:#E1E4E8">(event_ts) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> first_click_ts</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> dwd_user_behavior</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span></span>
+<span class="line"><span style="color:#F97583">GROUP BY</span><span style="color:#E1E4E8"> user_id;</span></span></code></pre>
+<p>结果分别为 4、3、3、500、166.67、200、100、4000、1000。COUNT(*) 统计所有行；COUNT(col) 只统计非 NULL 行；AVG 忽略 NULL，AVG(COALESCE(price, 0)) 则变为 125。GROUP BY 决定输出粒度，HAVING 过滤聚合结果。</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#6A737D">-- 发现重复曝光</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> exposure_id, </span><span style="color:#79B8FF">COUNT</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">*</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> cnt</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> ads_feed_train_sample</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span></span>
+<span class="line"><span style="color:#F97583">GROUP BY</span><span style="color:#E1E4E8"> exposure_id</span></span>
+<span class="line"><span style="color:#F97583">HAVING</span><span style="color:#79B8FF"> COUNT</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">*</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">&gt;</span><span style="color:#79B8FF"> 1</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D">-- 商品近7个自然日统计：示例假设反馈已经成熟且在使用时可用</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> item_id, </span><span style="color:#79B8FF">COUNT</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">*</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> exp_cnt_7d,</span></span>
+<span class="line"><span style="color:#79B8FF">       SUM</span><span style="color:#E1E4E8">(click_label) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> click_cnt_7d,</span></span>
+<span class="line"><span style="color:#79B8FF">       SUM</span><span style="color:#E1E4E8">(pay_label) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> pay_cnt_7d,</span></span>
+<span class="line"><span style="color:#79B8FF">       AVG</span><span style="color:#E1E4E8">(click_label) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> ctr_7d,</span></span>
+<span class="line"><span style="color:#79B8FF">       SUM</span><span style="color:#E1E4E8">(pay_label)</span><span style="color:#F97583">*</span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">0</span><span style="color:#F97583"> /</span><span style="color:#79B8FF"> NULLIF</span><span style="color:#E1E4E8">(</span><span style="color:#79B8FF">SUM</span><span style="color:#E1E4E8">(click_label), </span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> cvr_7d</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> ads_feed_train_sample</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">BETWEEN</span><span style="color:#9ECBFF"> '20261124'</span><span style="color:#F97583"> AND</span><span style="color:#9ECBFF"> '20261130'</span></span>
+<span class="line"><span style="color:#F97583">GROUP BY</span><span style="color:#E1E4E8"> item_id;</span></span></code></pre>
+<p>统计特征可以扩展到 User、Item、Shop、Category、User×Category、User×Item、User×Shop 等维度，使用 1/3/7/30 天窗口。成交存在延迟时，必须使用真正可用的历史反馈，而不是事后补齐的标签。</p>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>应用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WM_CONCAT / COLLECT_LIST</td>
+<td>有序行为序列（字符串 / 数组）</td>
+</tr>
+<tr>
+<td>COLLECT_SET</td>
+<td>去重兴趣集合，不保证顺序</td>
+</tr>
+<tr>
+<td>MAX_BY(value, order) / MIN_BY</td>
+<td>找到最大/最小排序值对应的字段</td>
+</tr>
+<tr>
+<td>COUNT_IF</td>
+<td>条件计数，也可用 SUM(CASE WHEN …)</td>
+</tr>
+<tr>
+<td>PERCENTILE_APPROX</td>
+<td>分位数及长尾分析</td>
+</tr>
+<tr>
+<td>STDDEV / VARIANCE</td>
+<td>波动性</td>
+</tr>
+</tbody>
+</table>
+<p>MAX(item_id) 不是最近点击商品；MAX_BY(item_id,event_ts) 才表达对应关系。时间相同需要稳定选择时，用 ROW_NUMBER 补充唯一排序键。</p>
+<h2 id="5-join曝光标签与特征关联">5. JOIN：曝光、标签与特征关联</h2>
+<div class="rs-card" data-rs="join">
+<strong>关联演示</strong>
+<div class="rs-buttons" role="group" aria-label="关联类型"><button type="button" data-val="inner">INNER</button><button type="button" data-val="left" aria-pressed="true">LEFT</button><button type="button" data-val="full">FULL</button><button type="button" data-val="semi">SEMI</button><button type="button" data-val="anti">ANTI</button></div>
+<svg viewBox="0 0 320 145" role="img" aria-label="曝光表与点击表的键匹配示意"><defs><clipPath id="rs-jclip"><circle cx="117" cy="69" r="57"/></clipPath><mask id="rs-jmask"><rect width="320" height="145" fill="white"/><circle cx="203" cy="69" r="57" fill="black"/></mask><mask id="rs-jright"><rect width="320" height="145" fill="white"/><circle cx="117" cy="69" r="57" fill="black"/></mask></defs><circle cx="117" cy="69" r="57" fill="#94a3b8" fill-opacity=".13" stroke="#94a3b8"/><circle cx="203" cy="69" r="57" fill="#94a3b8" fill-opacity=".13" stroke="#94a3b8"/><circle data-region="left" cx="117" cy="69" r="57" fill="#0d9488" fill-opacity=".35" mask="url(#rs-jmask)"/><circle data-region="right" cx="203" cy="69" r="57" fill="#0d9488" fill-opacity=".35" mask="url(#rs-jright)" visibility="hidden"/><circle data-region="both" cx="203" cy="69" r="57" fill="#0d9488" fill-opacity=".7" clip-path="url(#rs-jclip)"/><g fill="currentColor" text-anchor="middle" font-size="12"><text x="97" y="65">曝光 A</text><text x="223" y="65">点击 B</text></g></svg>
+<small>左表曝光 e001–e004，右表点击 e002、e003、e005（孤立点击）。图示表达键匹配，不代表实际行数。</small>
+<div class="rs-table-wrap"><table><thead><tr><th>曝光 ID</th><th>商品</th><th>点击</th></tr></thead><tbody data-result><tr><td>e001</td><td>A</td><td>NULL</td></tr><tr><td>e002</td><td>B</td><td>1</td></tr><tr><td>e003</td><td>C</td><td>1</td></tr><tr><td>e004</td><td>D</td><td>NULL</td></tr></tbody></table></div>
+<p data-caption aria-live="polite">LEFT JOIN 保留全部曝光，未匹配的右表字段为 NULL。</p>
+</div>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">SELECT</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">user_id</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">item_id</span><span style="color:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#79B8FF">       COALESCE</span><span style="color:#E1E4E8">(</span><span style="color:#79B8FF">b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">click_label</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> click_label</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> tmp_exposure a</span></span>
+<span class="line"><span style="color:#F97583">LEFT JOIN</span><span style="color:#E1E4E8"> tmp_click b</span></span>
+<span class="line"><span style="color:#F97583">  ON</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span><span style="color:#F97583"> =</span><span style="color:#79B8FF"> b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<p>在标签归因完成、反馈窗口成熟之后，未匹配点击才可以置零。样本关联画像通常选 LEFT JOIN，避免丢失冷启动样本。</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>语义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>INNER JOIN</td>
+<td>仅匹配记录</td>
+</tr>
+<tr>
+<td>LEFT / RIGHT JOIN</td>
+<td>保留对应一侧全部记录</td>
+</tr>
+<tr>
+<td>FULL OUTER JOIN</td>
+<td>保留双方匹配和未匹配记录</td>
+</tr>
+<tr>
+<td>LEFT SEMI JOIN</td>
+<td>保留匹配的左表行，不复制右表字段</td>
+</tr>
+<tr>
+<td>反连接</td>
+<td>LEFT JOIN 后筛右表非空键 IS NULL</td>
+</tr>
+<tr>
+<td>SELF JOIN</td>
+<td>自连接，常用于共现统计</td>
+</tr>
+</tbody>
+</table>
+<div class="rs-card rs-grain"><strong>JOIN 膨胀</strong><div><span>曝光 e001 → 点击 1、点击 2、点击 3</span><small>1 条曝光经过一对多关联变成 3 条样本。</small></div></div>
+<p>精排特征关联期待 N:1，而不是 N:N。先在右表进行去重、聚合，必要时验证唯一性。右表过滤放在子查询或合适的 ON 中；在 WHERE 中筛 b.ds 会过滤未匹配的 NULL 行，使 LEFT JOIN 失去保留左表的效果。</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">SELECT</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">item_ctr_7d</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> tmp_exposure a</span></span>
+<span class="line"><span style="color:#F97583">LEFT JOIN</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">    SELECT</span><span style="color:#E1E4E8"> item_id, item_ctr_7d</span></span>
+<span class="line"><span style="color:#F97583">    FROM</span><span style="color:#E1E4E8"> dws_item_feature</span></span>
+<span class="line"><span style="color:#F97583">    WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261130'</span></span>
+<span class="line"><span style="color:#E1E4E8">) b </span><span style="color:#F97583">ON</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">item_id</span><span style="color:#F97583"> =</span><span style="color:#79B8FF"> b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">item_id</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D">-- 半连接：筛选历史购买用户，右表重复不会放大左表</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> a.</span><span style="color:#F97583">*</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> tmp_exposure a</span></span>
+<span class="line"><span style="color:#E1E4E8">LEFT SEMI </span><span style="color:#F97583">JOIN</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">    SELECT</span><span style="color:#E1E4E8"> user_id </span><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> dwd_feed_event</span></span>
+<span class="line"><span style="color:#F97583">    WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261130'</span><span style="color:#F97583"> AND</span><span style="color:#E1E4E8"> event_type </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> 'pay'</span></span>
+<span class="line"><span style="color:#E1E4E8">) b </span><span style="color:#F97583">ON</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">user_id</span><span style="color:#F97583"> =</span><span style="color:#79B8FF"> b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">user_id</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<p>ItemCF 共现的基础是用户行为自连接：</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">WITH</span><span style="color:#E1E4E8"> behavior </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">    SELECT DISTINCT</span><span style="color:#E1E4E8"> user_id, item_id</span></span>
+<span class="line"><span style="color:#F97583">    FROM</span><span style="color:#E1E4E8"> dwd_feed_event</span></span>
+<span class="line"><span style="color:#F97583">    WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">BETWEEN</span><span style="color:#9ECBFF"> '20261124'</span><span style="color:#F97583"> AND</span><span style="color:#9ECBFF"> '20261130'</span></span>
+<span class="line"><span style="color:#F97583">      AND</span><span style="color:#E1E4E8"> event_type </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> 'click'</span></span>
+<span class="line"><span style="color:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">item_id</span><span style="color:#F97583"> AS</span><span style="color:#E1E4E8"> item_i, </span><span style="color:#79B8FF">b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">item_id</span><span style="color:#F97583"> AS</span><span style="color:#E1E4E8"> item_j,</span></span>
+<span class="line"><span style="color:#79B8FF">       COUNT</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">*</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> cooccur_cnt</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> behavior a </span><span style="color:#F97583">JOIN</span><span style="color:#E1E4E8"> behavior b </span><span style="color:#F97583">ON</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">user_id</span><span style="color:#F97583"> =</span><span style="color:#79B8FF"> b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">user_id</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">item_id</span><span style="color:#F97583"> &lt;&gt;</span><span style="color:#79B8FF"> b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">item_id</span></span>
+<span class="line"><span style="color:#F97583">GROUP BY</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">item_id</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">item_id</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<p>用户有 n 个不同商品时可能生成 n(n-1) 个有向商品对。实际需截断超长历史、惩罚活跃用户及热门商品，并计算相似度、TopK。</p>
+<h2 id="6-窗口函数去重topk时间窗口">6. 窗口函数：去重、TopK、时间窗口</h2>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#6A737D">-- 每个曝光ID保留最后到达的事件</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> exposure_id, request_id, user_id, item_id, event_ts</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">    SELECT</span><span style="color:#E1E4E8"> exposure_id, request_id, user_id, item_id, event_ts,</span></span>
+<span class="line"><span style="color:#79B8FF">           ROW_NUMBER</span><span style="color:#E1E4E8">() </span><span style="color:#F97583">OVER</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">               PARTITION</span><span style="color:#F97583"> BY</span><span style="color:#E1E4E8"> exposure_id</span></span>
+<span class="line"><span style="color:#F97583">               ORDER BY</span><span style="color:#E1E4E8"> ingest_ts </span><span style="color:#F97583">DESC</span><span style="color:#E1E4E8">, event_id </span><span style="color:#F97583">DESC</span></span>
+<span class="line"><span style="color:#E1E4E8">           ) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> rn</span></span>
+<span class="line"><span style="color:#F97583">    FROM</span><span style="color:#E1E4E8"> dwd_feed_event</span></span>
+<span class="line"><span style="color:#F97583">    WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span><span style="color:#F97583"> AND</span><span style="color:#E1E4E8"> event_type </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> 'exposure'</span></span>
+<span class="line"><span style="color:#F97583">      AND</span><span style="color:#E1E4E8"> exposure_id </span><span style="color:#F97583">IS NOT NULL</span></span>
+<span class="line"><span style="color:#E1E4E8">) t </span><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> rn </span><span style="color:#F97583">=</span><span style="color:#79B8FF"> 1</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<p>PARTITION BY 是逻辑分组，不是表的物理分区。排序必须有稳定的并列规则。窗口函数保留行数，外层筛 rn 才实现去重或 TopK。</p>
+<table>
+<thead>
+<tr>
+<th>商品</th>
+<th style="text-align: right">点击量</th>
+<th style="text-align: right">ROW_NUMBER</th>
+<th style="text-align: right">RANK</th>
+<th style="text-align: right">DENSE_RANK</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td style="text-align: right">100</td>
+<td style="text-align: right">1</td>
+<td style="text-align: right">1</td>
+<td style="text-align: right">1</td>
+</tr>
+<tr>
+<td>B</td>
+<td style="text-align: right">100</td>
+<td style="text-align: right">2</td>
+<td style="text-align: right">1</td>
+<td style="text-align: right">1</td>
+</tr>
+<tr>
+<td>C</td>
+<td style="text-align: right">90</td>
+<td style="text-align: right">3</td>
+<td style="text-align: right">3</td>
+<td style="text-align: right">2</td>
+</tr>
+<tr>
+<td>D</td>
+<td style="text-align: right">80</td>
+<td style="text-align: right">4</td>
+<td style="text-align: right">4</td>
+<td style="text-align: right">3</td>
+</tr>
+<tr>
+<td>E</td>
+<td style="text-align: right">80</td>
+<td style="text-align: right">5</td>
+<td style="text-align: right">4</td>
+<td style="text-align: right">3</td>
+</tr>
+</tbody>
+</table>
+<p>ROW_NUMBER 适合严格控制数量；RANK 并列跳号，DENSE_RANK 不跳号。热门召回用 PARTITION BY category_id ORDER BY click_cnt DESC, item_id，再筛 rn &lt;= 100。</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> user_id, item_id, event_ts,</span></span>
+<span class="line"><span style="color:#E1E4E8">       event_ts </span><span style="color:#F97583">-</span><span style="color:#79B8FF"> LAG</span><span style="color:#E1E4E8">(event_ts, </span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">OVER</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">           PARTITION</span><span style="color:#F97583"> BY</span><span style="color:#E1E4E8"> user_id </span><span style="color:#F97583">ORDER BY</span><span style="color:#E1E4E8"> event_ts, event_id</span></span>
+<span class="line"><span style="color:#E1E4E8">       ) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> gap_sec</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> dwd_feed_event</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span><span style="color:#F97583"> AND</span><span style="color:#E1E4E8"> event_type </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> 'click'</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<p>LAG / LEAD 用于获取前后记录、分析 Session 或行为间隔；FIRST_VALUE / LAST_VALUE 需注意窗口边界；NTILE(10) 适合将排序后的商品按数量分成十组，不等同于按曝光量累计占比分层。</p>
+<div class="rs-card" data-rs="window"><strong>窗口范围演示</strong><div class="rs-buttons" role="group" aria-label="窗口范围"><button type="button" data-val="all">累计</button><button type="button" data-val="rolling" aria-pressed="true">滑动</button><button type="button" data-val="past">仅历史</button></div><small>7 条按时间排序的二元点击标签，当前计算第 5 条。</small><div class="rs-sequence"><span>1</span><span>0</span><span class="rs-selected">1</span><span class="rs-selected">1</span><span class="rs-current rs-selected">0</span><span>1</span><span>0</span></div><p data-frame>ROWS BETWEEN 2 PRECEDING AND CURRENT ROW</p><div class="rs-metrics"><div><small>SUM</small><strong data-sum>2</strong></div><div><small>AVG</small><strong data-avg>0.67</strong></div></div></div>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> exposure_id, user_id, event_ts,</span></span>
+<span class="line"><span style="color:#79B8FF">       AVG</span><span style="color:#E1E4E8">(click_label) </span><span style="color:#F97583">OVER</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">           PARTITION</span><span style="color:#F97583"> BY</span><span style="color:#E1E4E8"> user_id</span></span>
+<span class="line"><span style="color:#F97583">           ORDER BY</span><span style="color:#E1E4E8"> event_ts, exposure_id</span></span>
+<span class="line"><span style="color:#F97583">           ROWS</span><span style="color:#F97583"> BETWEEN</span><span style="color:#F97583"> UNBOUNDED</span><span style="color:#F97583"> PRECEDING</span><span style="color:#F97583"> AND</span><span style="color:#79B8FF"> 1</span><span style="color:#F97583"> PRECEDING</span></span>
+<span class="line"><span style="color:#E1E4E8">       ) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> history_ctr</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> ads_feed_train_sample</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<p>这是窗口语法演示而非可直接上线的实时 CTR：前一条曝光的点击可能尚未发生，即使排除了当前行也可能泄漏。实际应根据事件时间和可用时间进行 as-of 特征关联。</p>
+<h2 id="7-条件空值与类型转换">7. 条件、空值与类型转换</h2>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">SELECT</span><span style="color:#F97583"> IF</span><span style="color:#E1E4E8">(event_type </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> 'click'</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> click_flag,</span></span>
+<span class="line"><span style="color:#F97583">       CASE</span><span style="color:#F97583"> WHEN</span><span style="color:#E1E4E8"> price </span><span style="color:#F97583">IS</span><span style="color:#F97583"> NULL</span><span style="color:#F97583"> THEN</span><span style="color:#9ECBFF"> 'unknown'</span></span>
+<span class="line"><span style="color:#F97583">            WHEN</span><span style="color:#E1E4E8"> price </span><span style="color:#F97583">&lt;</span><span style="color:#79B8FF"> 50</span><span style="color:#F97583"> THEN</span><span style="color:#9ECBFF"> '0_50'</span></span>
+<span class="line"><span style="color:#F97583">            WHEN</span><span style="color:#E1E4E8"> price </span><span style="color:#F97583">&lt;</span><span style="color:#79B8FF"> 100</span><span style="color:#F97583"> THEN</span><span style="color:#9ECBFF"> '50_100'</span></span>
+<span class="line"><span style="color:#F97583">            ELSE</span><span style="color:#9ECBFF"> '100_plus'</span><span style="color:#F97583"> END</span><span style="color:#F97583"> AS</span><span style="color:#E1E4E8"> price_bucket</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> dwd_item_behavior</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#79B8FF"> COALESCE</span><span style="color:#E1E4E8">(item_ctr, category_ctr, global_ctr, </span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> final_ctr,</span></span>
+<span class="line"><span style="color:#E1E4E8">       click_cnt </span><span style="color:#F97583">*</span><span style="color:#79B8FF"> 1</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">0</span><span style="color:#F97583"> /</span><span style="color:#79B8FF"> NULLIF</span><span style="color:#E1E4E8">(exposure_cnt, </span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> ctr,</span></span>
+<span class="line"><span style="color:#79B8FF">       CAST</span><span style="color:#E1E4E8">(</span><span style="color:#9ECBFF">'123'</span><span style="color:#F97583"> AS</span><span style="color:#F97583"> BIGINT</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> cnt,</span></span>
+<span class="line"><span style="color:#79B8FF">       CAST</span><span style="color:#E1E4E8">(</span><span style="color:#9ECBFF">'0.125'</span><span style="color:#F97583"> AS</span><span style="color:#E1E4E8"> DOUBLE) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> score</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> dws_item_feature</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261130'</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<p>IF 是二选一，CASE WHEN 依次匹配第一个满足的分支。COALESCE 返回第一个非 NULL 值，NVL 用于单一兜底，NULLIF(a,b) 在两者相等时返回 NULL。缺失 CTR 不一定应该置零，可使用类目先验并记录 missing_flag。</p>
+<table>
+<thead>
+<tr>
+<th>表达式</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NULL = NULL</td>
+<td>UNKNOWN</td>
+</tr>
+<tr>
+<td>NULL &lt;&gt; 1</td>
+<td>UNKNOWN</td>
+</tr>
+<tr>
+<td>NULL IS NULL</td>
+<td>TRUE</td>
+</tr>
+<tr>
+<td>NULL AND FALSE</td>
+<td>FALSE</td>
+</tr>
+<tr>
+<td>NULL OR TRUE</td>
+<td>TRUE</td>
+</tr>
+</tbody>
+</table>
+<p>WHERE 只保留 TRUE；NOT IN 集合含 NULL 时可能出现意外过滤。使用 IS NULL / IS NOT NULL，排除集合时优先考虑反连接。</p>
+<p>ID 使用 STRING，计数和秒级时间戳使用 BIGINT，概率使用 DOUBLE，货币可用 DECIMAL；不要随意把含前导零或超大整数的 ID 转成数值。ARRAY、MAP、STRUCT、DATE、TIMESTAMP 等类型和扩展函数需检查项目类型版本；按需在测试会话设置 SET odps.sql.type.system.odps2=true，不随意更改生产全局配置。</p>
+<h2 id="8-字符串json-与-kv-埋点解析">8. 字符串、JSON 与 KV 埋点解析</h2>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> GET_JSON_OBJECT(log_content, </span><span style="color:#9ECBFF">'$.request_id'</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> request_id,</span></span>
+<span class="line"><span style="color:#E1E4E8">       GET_JSON_OBJECT(log_content, </span><span style="color:#9ECBFF">'$.exposure_id'</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> exposure_id,</span></span>
+<span class="line"><span style="color:#E1E4E8">       GET_JSON_OBJECT(log_content, </span><span style="color:#9ECBFF">'$.user_id'</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> user_id,</span></span>
+<span class="line"><span style="color:#E1E4E8">       GET_JSON_OBJECT(log_content, </span><span style="color:#9ECBFF">'$.item_id'</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> item_id,</span></span>
+<span class="line"><span style="color:#E1E4E8">       GET_JSON_OBJECT(log_content, </span><span style="color:#9ECBFF">'$.event_type'</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> event_type,</span></span>
+<span class="line"><span style="color:#79B8FF">       CAST</span><span style="color:#E1E4E8">(GET_JSON_OBJECT(log_content, </span><span style="color:#9ECBFF">'$.position'</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#F97583"> BIGINT</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> position,</span></span>
+<span class="line"><span style="color:#E1E4E8">       KEYVALUE(ext_info, </span><span style="color:#9ECBFF">';'</span><span style="color:#E1E4E8">, </span><span style="color:#9ECBFF">'='</span><span style="color:#E1E4E8">, </span><span style="color:#9ECBFF">'scene'</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> scene,</span></span>
+<span class="line"><span style="color:#E1E4E8">       KEYVALUE(ext_info, </span><span style="color:#9ECBFF">';'</span><span style="color:#E1E4E8">, </span><span style="color:#9ECBFF">'='</span><span style="color:#E1E4E8">, </span><span style="color:#9ECBFF">'recall'</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> recall_type</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> ods_feed_log</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<p>例如 ext_info 为 scene=home_feed;recall=i2i;position=3。KEYVALUE(str, pair_sep, kv_sep, key) 可抽取指定值。JSON 嵌套字段使用 $.context.scene；数组位置使用 [0]。解析失败率应该作为质量指标。</p>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>示例及结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CONCAT</td>
+<td>CONCAT(‘user_’, ‘10001’) → user_10001</td>
+</tr>
+<tr>
+<td>CONCAT_WS</td>
+<td>CONCAT_WS(‘_’,‘A’,‘B’) → A_B</td>
+</tr>
+<tr>
+<td>SPLIT</td>
+<td>SPLIT(‘101,205,309’,‘,’) → 数组</td>
+</tr>
+<tr>
+<td>SPLIT_PART</td>
+<td>SPLIT_PART(‘101,205,309’,‘,’,2) → 205（从 1 开始）</td>
+</tr>
+<tr>
+<td>SUBSTR</td>
+<td>SUBSTR(‘20261205123000’,1,8) → 20261205</td>
+</tr>
+<tr>
+<td>LENGTH / TRIM</td>
+<td>长度与首尾空格清洗</td>
+</tr>
+<tr>
+<td>REPLACE / REGEXP_REPLACE</td>
+<td>字符串标准化</td>
+</tr>
+<tr>
+<td>REGEXP_EXTRACT</td>
+<td>按捕获组提取字段</td>
+</tr>
+<tr>
+<td>LOWER / UPPER / INSTR</td>
+<td>大小写和子串位置</td>
+</tr>
+<tr>
+<td>LIKE / RLIKE</td>
+<td>通配符或正则筛选</td>
+</tr>
+</tbody>
+</table>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> item_id,</span></span>
+<span class="line"><span style="color:#E1E4E8">       SPLIT_PART(semantic_id, </span><span style="color:#9ECBFF">'_'</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> sid_l1,</span></span>
+<span class="line"><span style="color:#E1E4E8">       SPLIT_PART(semantic_id, </span><span style="color:#9ECBFF">'_'</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">2</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> sid_l2,</span></span>
+<span class="line"><span style="color:#E1E4E8">       SPLIT_PART(semantic_id, </span><span style="color:#9ECBFF">'_'</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">3</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> sid_l3,</span></span>
+<span class="line"><span style="color:#E1E4E8">       SPLIT_PART(semantic_id, </span><span style="color:#9ECBFF">'_'</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">2</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> sid_l1_l2</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> dim_item_semantic_id</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261130'</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<div class="rs-card"><small>示例：三级语义 ID</small><div class="rs-sequence rs-sid"><span>128</span><span>35</span><span>269</span></div><div class="rs-metrics"><div><small>一级</small><strong>128</strong></div><div><small>前两级</small><strong>128_35</strong></div><div><small>完整</small><strong>128_35_269</strong></div></div></div>
+<p>组合特征必须防止分隔符冲突和 NULL 导致的碰撞。语义 ID 是通用教学例子，不依赖某个特定业务或码本。</p>
+<h2 id="9-日期函数与历史特征时间窗口">9. 日期函数与历史特征时间窗口</h2>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>主要用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TO_DATE / TO_CHAR</td>
+<td>分区字符串与日期相互转换</td>
+</tr>
+<tr>
+<td>DATEADD / DATE_ADD / DATE_SUB</td>
+<td>日期加减</td>
+</tr>
+<tr>
+<td>DATEDIFF</td>
+<td>日期时间差、新品上架天数</td>
+</tr>
+<tr>
+<td>UNIX_TIMESTAMP / FROM_UNIXTIME</td>
+<td>秒级时间戳转换</td>
+</tr>
+<tr>
+<td>HOUR / YEAR / MONTH / DAY</td>
+<td>时间特征</td>
+</tr>
+<tr>
+<td>DATETRUNC / ADD_MONTHS / GETDATE</td>
+<td>截断、月份计算、当前时间</td>
+</tr>
+</tbody>
+</table>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> TO_DATE(</span><span style="color:#9ECBFF">'20261205'</span><span style="color:#E1E4E8">, </span><span style="color:#9ECBFF">'yyyymmdd'</span><span style="color:#E1E4E8">);</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> TO_CHAR(TO_DATE(</span><span style="color:#9ECBFF">'20261205'</span><span style="color:#E1E4E8">,</span><span style="color:#9ECBFF">'yyyymmdd'</span><span style="color:#E1E4E8">), </span><span style="color:#9ECBFF">'yyyy-mm-dd'</span><span style="color:#E1E4E8">);</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> TO_CHAR(</span><span style="color:#79B8FF">DATEADD</span><span style="color:#E1E4E8">(TO_DATE(</span><span style="color:#9ECBFF">'20261205'</span><span style="color:#E1E4E8">,</span><span style="color:#9ECBFF">'yyyymmdd'</span><span style="color:#E1E4E8">), </span><span style="color:#F97583">-</span><span style="color:#79B8FF">7</span><span style="color:#E1E4E8">, </span><span style="color:#9ECBFF">'dd'</span><span style="color:#E1E4E8">), </span><span style="color:#9ECBFF">'yyyymmdd'</span><span style="color:#E1E4E8">);</span></span>
+<span class="line"><span style="color:#6A737D">-- 20261128</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#79B8FF"> DATEDIFF</span><span style="color:#E1E4E8">(TO_DATE(</span><span style="color:#9ECBFF">'20261205'</span><span style="color:#E1E4E8">,</span><span style="color:#9ECBFF">'yyyymmdd'</span><span style="color:#E1E4E8">),</span></span>
+<span class="line"><span style="color:#E1E4E8">                TO_DATE(</span><span style="color:#9ECBFF">'20261201'</span><span style="color:#E1E4E8">,</span><span style="color:#9ECBFF">'yyyymmdd'</span><span style="color:#E1E4E8">), </span><span style="color:#9ECBFF">'dd'</span><span style="color:#E1E4E8">);</span></span>
+<span class="line"><span style="color:#6A737D">-- 4</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> FROM_UNIXTIME(</span><span style="color:#79B8FF">CAST</span><span style="color:#E1E4E8">(event_ts_ms </span><span style="color:#F97583">/</span><span style="color:#79B8FF"> 1000</span><span style="color:#F97583"> AS</span><span style="color:#F97583"> BIGINT</span><span style="color:#E1E4E8">))</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> dwd_feed_event </span><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<p>注意 MaxCompute 原生日期格式中 mm 表示月、mi 表示分钟。秒级和毫秒级时间戳不能混用；同时明确业务时区、事件发生时间和日志到达时间。</p>
+<div class="rs-card" data-rs="date"><strong>历史分区计算器</strong><small>假设样本日期 2026-12-05，选择此前完整自然日。</small><div class="rs-buttons" role="group" aria-label="历史天数"><button type="button" data-val="1">近1天</button><button type="button" data-val="3">近3天</button><button type="button" data-val="7" aria-pressed="true">近7天</button><button type="button" data-val="30">近30天</button></div><div class="rs-metrics"><div><small>开始分区</small><strong data-start>20261128</strong></div><div><small>结束分区</small><strong>20261204</strong></div></div><p class="rs-code" data-sql>WHERE ds BETWEEN '20261128' AND '20261204'</p></div>
+<p>尽量由调度层计算起止日期，再直接对分区字段进行比较，避免对分区列套函数影响分区裁剪。前一日分区也不一定在预测时已生成，需要检查可用时间。</p>
+<h2 id="10-序列复杂数据类型及特征工程">10. 序列、复杂数据类型及特征工程</h2>
+<p>推荐模型常使用点击、成交、类目和语义 ID 等序列作为输入。WM_CONCAT 返回 STRING；COLLECT_LIST 返回 ARRAY 并保留重复；COLLECT_SET 去重但不保证顺序。构造有序序列时显式使用 WITHIN GROUP。</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">WITH</span><span style="color:#E1E4E8"> ranked </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">    SELECT</span><span style="color:#E1E4E8"> user_id, item_id, event_ts,</span></span>
+<span class="line"><span style="color:#79B8FF">           ROW_NUMBER</span><span style="color:#E1E4E8">() </span><span style="color:#F97583">OVER</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">               PARTITION</span><span style="color:#F97583"> BY</span><span style="color:#E1E4E8"> user_id </span><span style="color:#F97583">ORDER BY</span><span style="color:#E1E4E8"> event_ts </span><span style="color:#F97583">DESC</span><span style="color:#E1E4E8">, event_id </span><span style="color:#F97583">DESC</span></span>
+<span class="line"><span style="color:#E1E4E8">           ) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> rn</span></span>
+<span class="line"><span style="color:#F97583">    FROM</span><span style="color:#E1E4E8"> dwd_feed_event</span></span>
+<span class="line"><span style="color:#F97583">    WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">BETWEEN</span><span style="color:#9ECBFF"> '20261101'</span><span style="color:#F97583"> AND</span><span style="color:#9ECBFF"> '20261130'</span></span>
+<span class="line"><span style="color:#F97583">      AND</span><span style="color:#E1E4E8"> event_type </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> 'click'</span><span style="color:#F97583"> AND</span><span style="color:#E1E4E8"> item_id </span><span style="color:#F97583">IS NOT NULL</span></span>
+<span class="line"><span style="color:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> user_id,</span></span>
+<span class="line"><span style="color:#E1E4E8">       WM_CONCAT(</span><span style="color:#9ECBFF">','</span><span style="color:#E1E4E8">, item_id) </span><span style="color:#F97583">WITHIN</span><span style="color:#79B8FF"> GROUP</span><span style="color:#E1E4E8"> (</span><span style="color:#F97583">ORDER BY</span><span style="color:#E1E4E8"> rn) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> click_seq</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> ranked </span><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> rn </span><span style="color:#F97583">&lt;=</span><span style="color:#79B8FF"> 50</span><span style="color:#F97583"> GROUP BY</span><span style="color:#E1E4E8"> user_id;</span></span></code></pre>
+<div class="rs-card"><small>最近行为在前，长度上限 50</small><div class="rs-sequence"><span>i008</span><span>i005</span><span>i003</span><span>i002</span><span>i001</span></div><svg viewBox="0 0 320 105" role="img" aria-label="历史行为与目标商品送入 Target Attention"><g fill="none" stroke="#94a3b8"><path d="M30 5L160 49 M95 5L160 49 M160 5V49 M225 5L160 49 M290 5L160 49 M160 100V76"/></g><rect x="82" y="49" width="156" height="27" rx="6" fill="#0d9488" fill-opacity=".18" stroke="#0d9488"/><text x="160" y="67" text-anchor="middle" fill="currentColor" font-size="12">Target Attention</text></svg><div class="rs-target">Target Item</div><small>SQL 负责生产历史序列，模型计算目标商品与各行为的相关性。</small></div>
+<p>如果多个字段分别聚合，NULL 被忽略可能造成序列错位。先把每次行为的商品、类目、SID 和时间作为同一条记录，保证映射表 Key 唯一，再按同一排序键聚合；缺失值保留显式占位。</p>
+<table>
+<thead>
+<tr>
+<th>类型 / 函数</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARRAY / SIZE / ARRAY_CONTAINS</td>
+<td>序列、长度、历史购买匹配</td>
+</tr>
+<tr>
+<td>SORT_ARRAY / ARRAY_DISTINCT</td>
+<td>排序及去重</td>
+</tr>
+<tr>
+<td>MAP / MAP_KEYS / MAP_VALUES / STR_TO_MAP</td>
+<td>类目偏好 KV</td>
+</tr>
+<tr>
+<td>STRUCT / NAMED_STRUCT</td>
+<td>同次行为多个属性封装</td>
+</tr>
+<tr>
+<td>EXPLODE / POSEXPLODE / LATERAL VIEW</td>
+<td>拆开数组；后者保留位置</td>
+</tr>
+</tbody>
+</table>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">WITH</span><span style="color:#E1E4E8"> seq </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">    SELECT</span><span style="color:#E1E4E8"> user_id, SPLIT(item_seq, </span><span style="color:#9ECBFF">','</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> items,</span></span>
+<span class="line"><span style="color:#E1E4E8">           SPLIT(cate_seq, </span><span style="color:#9ECBFF">','</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> cates,</span></span>
+<span class="line"><span style="color:#E1E4E8">           SPLIT(sid_seq, </span><span style="color:#9ECBFF">','</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> sids</span></span>
+<span class="line"><span style="color:#F97583">    FROM</span><span style="color:#E1E4E8"> dws_user_behavior_seq</span></span>
+<span class="line"><span style="color:#F97583">    WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261130'</span></span>
+<span class="line"><span style="color:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> user_id, pos, item_id,</span></span>
+<span class="line"><span style="color:#E1E4E8">       cates[pos] </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> category_id, sids[pos] </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> semantic_id</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> seq</span></span>
+<span class="line"><span style="color:#E1E4E8">LATERAL VIEW POSEXPLODE(items) t </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> pos, item_id</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#F97583"> SIZE</span><span style="color:#E1E4E8">(items) </span><span style="color:#F97583">=</span><span style="color:#F97583"> SIZE</span><span style="color:#E1E4E8">(cates) </span><span style="color:#F97583">AND</span><span style="color:#F97583"> SIZE</span><span style="color:#E1E4E8">(items) </span><span style="color:#F97583">=</span><span style="color:#F97583"> SIZE</span><span style="color:#E1E4E8">(sids);</span></span></code></pre>
+<p>POSEXPLODE 的位置从 0 开始。不要对三路数组分别 EXPLODE 造成笛卡尔积；注意空数组、NULL、字符串分隔符及 LATERAL VIEW OUTER 是否需要保留原行。</p>
+<h2 id="11-数学函数特征平滑与负采样">11. 数学函数、特征平滑与负采样</h2>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>应用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LN(1+x) / LOG / EXP / POW</td>
+<td>长尾压缩、时间衰减</td>
+</tr>
+<tr>
+<td>ROUND / FLOOR / CEIL / ABS</td>
+<td>数值处理、等宽分桶</td>
+</tr>
+<tr>
+<td>GREATEST / LEAST</td>
+<td>特征上下限截断</td>
+</tr>
+<tr>
+<td>RAND / HASH / MOD</td>
+<td>抽样与稳定分桶</td>
+</tr>
+<tr>
+<td>SQRT</td>
+<td>相似度计算</td>
+</tr>
+</tbody>
+</table>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> item_id,</span></span>
+<span class="line"><span style="color:#E1E4E8">       LN(</span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">0</span><span style="color:#F97583"> +</span><span style="color:#E1E4E8"> exposure_cnt) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> log_exposure_cnt,</span></span>
+<span class="line"><span style="color:#79B8FF">       LEAST</span><span style="color:#E1E4E8">(</span><span style="color:#79B8FF">GREATEST</span><span style="color:#E1E4E8">(price, </span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">), </span><span style="color:#79B8FF">10000</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> clipped_price,</span></span>
+<span class="line"><span style="color:#79B8FF">       FLOOR</span><span style="color:#E1E4E8">(price </span><span style="color:#F97583">/</span><span style="color:#79B8FF"> 50</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> price_bucket,</span></span>
+<span class="line"><span style="color:#E1E4E8">       (click_cnt </span><span style="color:#F97583">+</span><span style="color:#79B8FF"> 5</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">/</span><span style="color:#E1E4E8"> (exposure_cnt </span><span style="color:#F97583">+</span><span style="color:#79B8FF"> 100</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> smooth_ctr</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> dws_item_feature</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261130'</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<div class="rs-card"><strong>长尾数值变换</strong><svg viewBox="0 0 340 207" role="img" aria-label="原始计数与自然对数压缩对比"><g fill="currentColor" font-size="10"><text x="8" y="15">原始曝光量</text><text x="8" y="115">LN(1+x)</text></g><g fill="#94a3b8"><rect x="25" y="84" width="34" height="1"/><rect x="89" y="84" width="34" height="1"/><rect x="153" y="84" width="34" height="1"/><rect x="217" y="78" width="34" height="7"/><rect x="281" y="22" width="34" height="63"/></g><g fill="#0d9488"><rect x="25" y="174" width="34" height="12"/><rect x="89" y="162" width="34" height="24"/><rect x="153" y="150" width="34" height="36"/><rect x="217" y="138" width="34" height="48"/><rect x="281" y="126" width="34" height="60"/></g><g fill="currentColor" font-size="10" text-anchor="middle"><text x="42" y="201">10</text><text x="106" y="201">100</text><text x="170" y="201">1k</text><text x="234" y="201">10k</text><text x="298" y="201">100k</text></g></svg><small>对数压缩减少数量级差异而保留单调关系；极小柱为示意。</small></div>
+<p>CTR 贝叶斯平滑 = (click + α) / (exposure + α + β)。下面使用先验 5%、先验强度 100 的 Beta(5,95) 教学例子。</p>
+<div class="rs-card" data-rs="smooth"><strong>CTR 贝叶斯平滑模拟器</strong><label>曝光次数 <output data-exp>10</output><input type="range" min="1" max="1000" value="10" data-input="exp"></label><label>点击次数 <output data-click>1</output><input type="range" min="0" max="10" value="1" data-input="click"></label><div class="rs-metrics"><div><small>原始 CTR</small><strong data-raw>10.00%</strong></div><div><small>平滑 CTR</small><strong data-smooth>5.45%</strong></div></div><small>曝光越少，平滑值越接近先验；真实先验应从历史数据估计。</small></div>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#6A737D">-- 保留所有正样本和约10%的负样本</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#F97583"> *</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> ads_feed_train_sample</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span></span>
+<span class="line"><span style="color:#F97583">  AND</span><span style="color:#E1E4E8"> (click_label </span><span style="color:#F97583">=</span><span style="color:#79B8FF"> 1</span><span style="color:#F97583"> OR</span><span style="color:#E1E4E8"> (click_label </span><span style="color:#F97583">=</span><span style="color:#79B8FF"> 0</span><span style="color:#F97583"> AND</span><span style="color:#79B8FF"> RAND</span><span style="color:#E1E4E8">() </span><span style="color:#F97583">&lt;</span><span style="color:#79B8FF"> 0</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">));</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#6A737D">-- 稳定抽样：大约10%的用户</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#F97583"> *</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> ads_feed_train_sample</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span></span>
+<span class="line"><span style="color:#F97583">  AND</span><span style="color:#E1E4E8"> MOD(MOD(</span><span style="color:#F97583">HASH</span><span style="color:#E1E4E8">(user_id), </span><span style="color:#79B8FF">100</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">+</span><span style="color:#79B8FF"> 100</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">100</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">&lt;</span><span style="color:#79B8FF"> 10</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<div class="rs-card" data-rs="sampling"><strong>负采样模拟器</strong><small>原始曝光量 100,000，全部正样本保留。</small><label>原始 CTR <output data-ctr>5%</output><input type="range" min="1" max="20" value="5" data-input="ctr"></label><label>负样本保留比例 <output data-rate>10%</output><input type="range" min="1" max="100" value="10" data-input="rate"></label><svg viewBox="0 0 320 65" role="img" aria-label="原始样本和采样后样本数量对比"><rect data-original-pos width="16" height="22" rx="2" fill="#0d9488"/><rect data-original-neg x="16" width="304" height="22" rx="2" fill="#94a3b8"/><rect data-sampled-pos y="35" width="16" height="22" rx="2" fill="#0d9488"/><rect data-sampled-neg x="16" y="35" width="30.4" height="22" rx="2" fill="#94a3b8"/></svg><small>上：原始样本；下：采样后样本（绿色正样本，灰色负样本）。</small><div class="rs-metrics"><div><small>正样本</small><strong data-pos>5,000</strong></div><div><small>负样本</small><strong data-neg>9,500</strong></div><div><small>采样后 CTR</small><strong data-after>34.48%</strong></div><div><small>数据量减少</small><strong data-reduction>85.50%</strong></div></div></div>
+<p>负采样会改变样本分布，需考虑采样权重、概率校准、多目标任务以及独立的原始分布评估集。按 user_id、exposure_id 或 request_id 采样，含义各不相同；训练采样不是线上实验分流。</p>
+<h2 id="12-完整实战ctr--ctcvr-精排样本">12. 完整实战：CTR + CTCVR 精排样本</h2>
+<div class="rs-card rs-pipeline"><div><strong>曝光日志 · 点击日志 · 成交日志</strong><small>统一曝光键、事件时间与业务场景</small></div><span aria-hidden="true">↓</span><div class="rs-accent"><strong>标签归因</strong><small>CTR / CTCVR，观察窗口成熟</small></div><span aria-hidden="true">↓</span><div><strong>用户画像 · 商品画像 · 行为序列</strong><small>预测时已可用的特征快照</small></div><span aria-hidden="true">↓</span><div class="rs-accent"><strong>LEFT JOIN → 最终精排训练样本</strong><small>一条有效曝光对应一条样本</small></div></div>
+<p>以下示例假设曝光后 30 分钟内点击有效，首次有效点击后 24 小时内的归因成交有效；点击、成交都携带已正确归因的 exposure_id。事件时间为秒，ds 为事件日期，特征快照在曝光前可用，右表 Key 唯一，观察窗口及日志迟到容忍期已结束。实际成交归因规则由业务决定。</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">WITH</span><span style="color:#E1E4E8"> exposure </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">    SELECT</span><span style="color:#E1E4E8"> exposure_id, request_id, user_id, item_id, event_ts</span></span>
+<span class="line"><span style="color:#F97583">    FROM</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">        SELECT</span><span style="color:#E1E4E8"> exposure_id, request_id, user_id, item_id, event_ts,</span></span>
+<span class="line"><span style="color:#79B8FF">               ROW_NUMBER</span><span style="color:#E1E4E8">() </span><span style="color:#F97583">OVER</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">                   PARTITION</span><span style="color:#F97583"> BY</span><span style="color:#E1E4E8"> exposure_id</span></span>
+<span class="line"><span style="color:#F97583">                   ORDER BY</span><span style="color:#E1E4E8"> ingest_ts </span><span style="color:#F97583">DESC</span><span style="color:#E1E4E8">, event_id </span><span style="color:#F97583">DESC</span></span>
+<span class="line"><span style="color:#E1E4E8">               ) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> rn</span></span>
+<span class="line"><span style="color:#F97583">        FROM</span><span style="color:#E1E4E8"> dwd_feed_event</span></span>
+<span class="line"><span style="color:#F97583">        WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span></span>
+<span class="line"><span style="color:#F97583">          AND</span><span style="color:#E1E4E8"> scene_id </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> 'home_feed'</span></span>
+<span class="line"><span style="color:#F97583">          AND</span><span style="color:#E1E4E8"> event_type </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> 'exposure'</span></span>
+<span class="line"><span style="color:#F97583">          AND</span><span style="color:#E1E4E8"> exposure_id </span><span style="color:#F97583">IS NOT NULL</span></span>
+<span class="line"><span style="color:#F97583">          AND</span><span style="color:#E1E4E8"> user_id </span><span style="color:#F97583">IS NOT NULL</span></span>
+<span class="line"><span style="color:#F97583">          AND</span><span style="color:#E1E4E8"> item_id </span><span style="color:#F97583">IS NOT NULL</span></span>
+<span class="line"><span style="color:#E1E4E8">    ) t </span><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> rn </span><span style="color:#F97583">=</span><span style="color:#79B8FF"> 1</span></span>
+<span class="line"><span style="color:#E1E4E8">),</span></span>
+<span class="line"><span style="color:#E1E4E8">click_event </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">    SELECT</span><span style="color:#E1E4E8"> exposure_id, event_ts</span></span>
+<span class="line"><span style="color:#F97583">    FROM</span><span style="color:#E1E4E8"> dwd_feed_event</span></span>
+<span class="line"><span style="color:#F97583">    WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">BETWEEN</span><span style="color:#9ECBFF"> '20261201'</span><span style="color:#F97583"> AND</span><span style="color:#9ECBFF"> '20261203'</span></span>
+<span class="line"><span style="color:#F97583">      AND</span><span style="color:#E1E4E8"> event_type </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> 'click'</span></span>
+<span class="line"><span style="color:#E1E4E8">),</span></span>
+<span class="line"><span style="color:#E1E4E8">click_label </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">    SELECT</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span><span style="color:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#79B8FF">           MIN</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">CASE</span><span style="color:#F97583"> WHEN</span><span style="color:#79B8FF"> b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">event_ts</span><span style="color:#F97583"> &gt;=</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">event_ts</span></span>
+<span class="line"><span style="color:#F97583">                     AND</span><span style="color:#79B8FF"> b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">event_ts</span><span style="color:#F97583"> &lt;=</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">event_ts</span><span style="color:#F97583"> +</span><span style="color:#79B8FF"> 1800</span></span>
+<span class="line"><span style="color:#F97583">                    THEN</span><span style="color:#79B8FF"> b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">event_ts</span><span style="color:#F97583"> END</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> first_click_ts</span></span>
+<span class="line"><span style="color:#F97583">    FROM</span><span style="color:#E1E4E8"> exposure a </span><span style="color:#F97583">LEFT JOIN</span><span style="color:#E1E4E8"> click_event b</span></span>
+<span class="line"><span style="color:#F97583">      ON</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span><span style="color:#F97583"> =</span><span style="color:#79B8FF"> b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span></span>
+<span class="line"><span style="color:#F97583">    GROUP BY</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span></span>
+<span class="line"><span style="color:#E1E4E8">),</span></span>
+<span class="line"><span style="color:#E1E4E8">pay_event </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">    SELECT</span><span style="color:#E1E4E8"> exposure_id, event_ts</span></span>
+<span class="line"><span style="color:#F97583">    FROM</span><span style="color:#E1E4E8"> dwd_feed_event</span></span>
+<span class="line"><span style="color:#F97583">    WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">BETWEEN</span><span style="color:#9ECBFF"> '20261201'</span><span style="color:#F97583"> AND</span><span style="color:#9ECBFF"> '20261203'</span></span>
+<span class="line"><span style="color:#F97583">      AND</span><span style="color:#E1E4E8"> event_type </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> 'pay'</span></span>
+<span class="line"><span style="color:#E1E4E8">),</span></span>
+<span class="line"><span style="color:#E1E4E8">pay_label </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">    SELECT</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span><span style="color:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#79B8FF">           MAX</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">CASE</span><span style="color:#F97583"> WHEN</span><span style="color:#79B8FF"> b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">event_ts</span><span style="color:#F97583"> &gt;=</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">first_click_ts</span></span>
+<span class="line"><span style="color:#F97583">                     AND</span><span style="color:#79B8FF"> b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">event_ts</span><span style="color:#F97583"> &lt;=</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">first_click_ts</span><span style="color:#F97583"> +</span><span style="color:#79B8FF"> 86400</span></span>
+<span class="line"><span style="color:#F97583">                    THEN</span><span style="color:#79B8FF"> 1</span><span style="color:#F97583"> ELSE</span><span style="color:#79B8FF"> 0</span><span style="color:#F97583"> END</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> pay_label</span></span>
+<span class="line"><span style="color:#F97583">    FROM</span><span style="color:#E1E4E8"> click_label a </span><span style="color:#F97583">LEFT JOIN</span><span style="color:#E1E4E8"> pay_event b</span></span>
+<span class="line"><span style="color:#F97583">      ON</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span><span style="color:#F97583"> =</span><span style="color:#79B8FF"> b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span></span>
+<span class="line"><span style="color:#F97583">    GROUP BY</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span></span>
+<span class="line"><span style="color:#E1E4E8">),</span></span>
+<span class="line"><span style="color:#E1E4E8">user_feature </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">    SELECT</span><span style="color:#E1E4E8"> user_id, user_ctr_7d </span><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> dws_user_feature</span></span>
+<span class="line"><span style="color:#F97583">    WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261130'</span></span>
+<span class="line"><span style="color:#E1E4E8">),</span></span>
+<span class="line"><span style="color:#E1E4E8">item_feature </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">    SELECT</span><span style="color:#E1E4E8"> item_id, item_ctr_7d </span><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> dws_item_feature</span></span>
+<span class="line"><span style="color:#F97583">    WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261130'</span></span>
+<span class="line"><span style="color:#E1E4E8">),</span></span>
+<span class="line"><span style="color:#E1E4E8">user_seq </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">    SELECT</span><span style="color:#E1E4E8"> user_id, click_seq </span><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> dws_user_behavior_seq</span></span>
+<span class="line"><span style="color:#F97583">    WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261130'</span></span>
+<span class="line"><span style="color:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#F97583">INSERT</span><span style="color:#E1E4E8"> OVERWRITE </span><span style="color:#F97583">TABLE</span><span style="color:#E1E4E8"> ads_feed_train_sample</span></span>
+<span class="line"><span style="color:#F97583">PARTITION</span><span style="color:#E1E4E8"> (ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span><span style="color:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">request_id</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">user_id</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">item_id</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">event_ts</span><span style="color:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#F97583">       CASE</span><span style="color:#F97583"> WHEN</span><span style="color:#79B8FF"> b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">first_click_ts</span><span style="color:#F97583"> IS NOT NULL</span><span style="color:#F97583"> THEN</span><span style="color:#79B8FF"> 1</span><span style="color:#F97583"> ELSE</span><span style="color:#79B8FF"> 0</span><span style="color:#F97583"> END</span><span style="color:#E1E4E8">,</span></span>
+<span class="line"><span style="color:#79B8FF">       COALESCE</span><span style="color:#E1E4E8">(</span><span style="color:#79B8FF">c</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">pay_label</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">),</span></span>
+<span class="line"><span style="color:#79B8FF">       COALESCE</span><span style="color:#E1E4E8">(</span><span style="color:#79B8FF">d</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">user_ctr_7d</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">),</span></span>
+<span class="line"><span style="color:#79B8FF">       COALESCE</span><span style="color:#E1E4E8">(</span><span style="color:#79B8FF">e</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">item_ctr_7d</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">),</span></span>
+<span class="line"><span style="color:#79B8FF">       COALESCE</span><span style="color:#E1E4E8">(</span><span style="color:#79B8FF">f</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">click_seq</span><span style="color:#E1E4E8">, </span><span style="color:#9ECBFF">''</span><span style="color:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> exposure a</span></span>
+<span class="line"><span style="color:#F97583">LEFT JOIN</span><span style="color:#E1E4E8"> click_label b </span><span style="color:#F97583">ON</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span><span style="color:#F97583"> =</span><span style="color:#79B8FF"> b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span></span>
+<span class="line"><span style="color:#F97583">LEFT JOIN</span><span style="color:#E1E4E8"> pay_label c </span><span style="color:#F97583">ON</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span><span style="color:#F97583"> =</span><span style="color:#79B8FF"> c</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">exposure_id</span></span>
+<span class="line"><span style="color:#F97583">LEFT JOIN</span><span style="color:#E1E4E8"> user_feature d </span><span style="color:#F97583">ON</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">user_id</span><span style="color:#F97583"> =</span><span style="color:#79B8FF"> d</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">user_id</span></span>
+<span class="line"><span style="color:#F97583">LEFT JOIN</span><span style="color:#E1E4E8"> item_feature e </span><span style="color:#F97583">ON</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">item_id</span><span style="color:#F97583"> =</span><span style="color:#79B8FF"> e</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">item_id</span></span>
+<span class="line"><span style="color:#F97583">LEFT JOIN</span><span style="color:#E1E4E8"> user_seq f </span><span style="color:#F97583">ON</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">user_id</span><span style="color:#F97583"> =</span><span style="color:#79B8FF"> f</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">user_id</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<p>CTE 将复杂 SQL 拆为可单独验证的逻辑模块，但不保证物理物化。真实任务还需要订单去重、跨设备/跨天归因、迟到数据、事件时效、特征版本和调度依赖。生产中应使用调度参数替代固定日期。</p>
+<div class="rs-card rs-funnel"><div><strong>曝光 100,000</strong></div><small>CTR = 5%</small><div><strong>点击 5,000</strong></div><small>CVR = 5%</small><div><strong>成交 250</strong></div><p>CTCVR = CTR × CVR = 0.25%</p></div>
+<p>CTR = P(click | exposure)，CVR = P(pay | click, exposure)，CTCVR = P(click &amp; pay | exposure)。全曝光空间内的 pay_label 监督的是 CTCVR，而非直接作为条件 CVR 的标签。这也是 <a href="/notes/esmm-reading/">ESMM</a> 的核心概率结构。</p>
+<p>使用 UNION ALL 合并多个场景样本时保持字段顺序和类型一致。训练、验证、测试优先按时间切分，例如 11/01–26、11/27–28、11/29–30；数据要在标签窗口成熟后取用，验证集不使用训练负采样分布。</p>
+<h2 id="13-数据质量时间穿越与-ab-实验">13. 数据质量、时间穿越与 AB 实验</h2>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">SELECT</span><span style="color:#79B8FF"> COUNT</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">*</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> sample_cnt,</span></span>
+<span class="line"><span style="color:#79B8FF">       COUNT</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">DISTINCT</span><span style="color:#E1E4E8"> exposure_id) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> exposure_cnt,</span></span>
+<span class="line"><span style="color:#79B8FF">       COUNT</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">DISTINCT</span><span style="color:#E1E4E8"> user_id) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> user_uv,</span></span>
+<span class="line"><span style="color:#79B8FF">       COUNT</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">DISTINCT</span><span style="color:#E1E4E8"> item_id) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> item_cnt,</span></span>
+<span class="line"><span style="color:#79B8FF">       AVG</span><span style="color:#E1E4E8">(click_label) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> ctr, </span><span style="color:#79B8FF">AVG</span><span style="color:#E1E4E8">(pay_label) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> ctcvr,</span></span>
+<span class="line"><span style="color:#79B8FF">       SUM</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">CASE</span><span style="color:#F97583"> WHEN</span><span style="color:#E1E4E8"> pay_label </span><span style="color:#F97583">&gt;</span><span style="color:#E1E4E8"> click_label</span></span>
+<span class="line"><span style="color:#F97583">                OR</span><span style="color:#E1E4E8"> click_label </span><span style="color:#F97583">IS</span><span style="color:#F97583"> NULL</span><span style="color:#F97583"> OR</span><span style="color:#E1E4E8"> pay_label </span><span style="color:#F97583">IS</span><span style="color:#F97583"> NULL</span></span>
+<span class="line"><span style="color:#F97583">                OR</span><span style="color:#E1E4E8"> click_label </span><span style="color:#F97583">NOT</span><span style="color:#F97583"> IN</span><span style="color:#E1E4E8"> (</span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">,</span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">OR</span><span style="color:#E1E4E8"> pay_label </span><span style="color:#F97583">NOT</span><span style="color:#F97583"> IN</span><span style="color:#E1E4E8"> (</span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">,</span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">)</span></span>
+<span class="line"><span style="color:#F97583">                THEN</span><span style="color:#79B8FF"> 1</span><span style="color:#F97583"> ELSE</span><span style="color:#79B8FF"> 0</span><span style="color:#F97583"> END</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> invalid_label_cnt</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> ads_feed_train_sample</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<p>检查每步 JOIN 前后行数、Key 唯一性、标签比例、原始特征缺失率（填充之前）、序列长度与对齐、分位数和跨日分布变化。</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">SELECT</span><span style="color:#79B8FF"> AVG</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">CASE</span><span style="color:#F97583"> WHEN</span><span style="color:#E1E4E8"> item_ctr_7d </span><span style="color:#F97583">IS</span><span style="color:#F97583"> NULL</span><span style="color:#F97583"> THEN</span><span style="color:#79B8FF"> 1</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">0</span><span style="color:#F97583"> ELSE</span><span style="color:#79B8FF"> 0</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">0</span><span style="color:#F97583"> END</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> null_rate,</span></span>
+<span class="line"><span style="color:#79B8FF">       MIN</span><span style="color:#E1E4E8">(item_ctr_7d) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> min_value, </span><span style="color:#79B8FF">AVG</span><span style="color:#E1E4E8">(item_ctr_7d) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> avg_value,</span></span>
+<span class="line"><span style="color:#E1E4E8">       PERCENTILE_APPROX(item_ctr_7d, </span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">5</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> p50,</span></span>
+<span class="line"><span style="color:#E1E4E8">       PERCENTILE_APPROX(item_ctr_7d, </span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">99</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> p99,</span></span>
+<span class="line"><span style="color:#79B8FF">       MAX</span><span style="color:#E1E4E8">(item_ctr_7d) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> max_value</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> tmp_joined_feature</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span><span style="color:#E1E4E8">;</span></span></code></pre>
+<div class="rs-card"><strong>Point-in-time correctness</strong><svg viewBox="0 0 340 117" role="img" aria-label="曝光前历史行为允许使用，曝光后行为不可用于当次预测"><rect x="10" y="32" width="160" height="36" rx="4" fill="#0d9488" fill-opacity=".16"/><rect x="170" y="32" width="160" height="36" rx="4" fill="#dc2626" fill-opacity=".12"/><path d="M10 50H330 M170 22V79" fill="none" stroke="currentColor" stroke-opacity=".6"/><g fill="#0d9488"><circle cx="35" cy="50" r="4"/><circle cx="75" cy="50" r="4"/><circle cx="110" cy="50" r="4"/><circle cx="145" cy="50" r="4"/></g><g fill="#dc2626"><circle cx="195" cy="50" r="4"/><circle cx="240" cy="50" r="4"/><circle cx="285" cy="50" r="4"/></g><g text-anchor="middle" fill="currentColor" font-size="11"><text x="170" y="15">预测时刻</text><text x="90" y="93">合法历史特征</text><text x="250" y="93">未来信息泄漏</text></g></svg><small>标签可以来自之后的观察窗口；输入特征不能来自预测时刻的未来。</small></div>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">SELECT</span><span style="color:#79B8FF"> COUNT</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">*</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> leakage_cnt</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> tmp_sample_behavior</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span></span>
+<span class="line"><span style="color:#F97583">  AND</span><span style="color:#E1E4E8"> (behavior_ts </span><span style="color:#F97583">&gt;=</span><span style="color:#E1E4E8"> prediction_ts </span><span style="color:#F97583">OR</span><span style="color:#E1E4E8"> available_ts </span><span style="color:#F97583">&gt;</span><span style="color:#E1E4E8"> prediction_ts);</span></span></code></pre>
+<p>预测时刻一般应使用实际打分请求时间，而非较晚的客户端曝光时间。训练与推理还要统一特征口径、编码、默认值、时间窗口和版本，避免 training-serving skew。</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> bucket_id,</span></span>
+<span class="line"><span style="color:#79B8FF">       COUNT</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">*</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> exposure_cnt,</span></span>
+<span class="line"><span style="color:#79B8FF">       COUNT</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">DISTINCT</span><span style="color:#E1E4E8"> user_id) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> uv,</span></span>
+<span class="line"><span style="color:#79B8FF">       SUM</span><span style="color:#E1E4E8">(click_label) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> click_cnt,</span></span>
+<span class="line"><span style="color:#79B8FF">       SUM</span><span style="color:#E1E4E8">(pay_label) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> pay_cnt,</span></span>
+<span class="line"><span style="color:#79B8FF">       AVG</span><span style="color:#E1E4E8">(click_label) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> ctr,</span></span>
+<span class="line"><span style="color:#79B8FF">       SUM</span><span style="color:#E1E4E8">(pay_label)</span><span style="color:#F97583">*</span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">0</span><span style="color:#F97583"> /</span><span style="color:#79B8FF"> NULLIF</span><span style="color:#E1E4E8">(</span><span style="color:#79B8FF">SUM</span><span style="color:#E1E4E8">(click_label),</span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> cvr,</span></span>
+<span class="line"><span style="color:#79B8FF">       SUM</span><span style="color:#E1E4E8">(pay_amount) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> gmv,</span></span>
+<span class="line"><span style="color:#79B8FF">       SUM</span><span style="color:#E1E4E8">(pay_amount)</span><span style="color:#F97583">*</span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">0</span><span style="color:#F97583"> /</span><span style="color:#79B8FF"> NULLIF</span><span style="color:#E1E4E8">(</span><span style="color:#79B8FF">COUNT</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">DISTINCT</span><span style="color:#E1E4E8"> user_id),</span><span style="color:#79B8FF">0</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> uv_value</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> ads_feed_ab_detail</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">BETWEEN</span><span style="color:#9ECBFF"> '20261201'</span><span style="color:#F97583"> AND</span><span style="color:#9ECBFF"> '20261207'</span></span>
+<span class="line"><span style="color:#F97583">GROUP BY</span><span style="color:#E1E4E8"> bucket_id;</span></span></code></pre>
+<p>以上假设表中金额已按业务口径去重归因。UV 分母可能是曝光、访问或分流用户，须与实验目标一致。CTR 从 5.00% 到 5.12% 是 +0.12 个百分点（相对 +2.4%）。显著性应依据实验随机化单位计算，并关注新品、长尾、冷启动、流量场景等切片；不要把演示数字写成真实业务收益。</p>
+<h2 id="14-分布式性能采样复现与调度">14. 分布式性能、采样复现与调度</h2>
+<div class="rs-card"><strong>Shuffle by Key</strong><svg viewBox="0 0 340 200" role="img" aria-label="不同计算节点的数据按键重新分发聚合"><g stroke="#94a3b8" fill="none"><rect x="10" y="15" width="92" height="45" rx="6"/><rect x="124" y="15" width="92" height="45" rx="6"/><rect x="238" y="15" width="92" height="45" rx="6"/></g><g font-size="13" fill="currentColor" text-anchor="middle"><text x="56" y="42">A B C</text><text x="170" y="42">B C A</text><text x="284" y="42">C A B</text></g><g stroke-width="1.3" opacity=".65"><path d="M36 60L56 143 M190 60L56 143 M284 60L56 143" stroke="#0d9488"/><path d="M56 60L170 143 M150 60L170 143 M304 60L170 143" stroke="#2563eb"/><path d="M76 60L284 143 M170 60L284 143 M264 60L284 143" stroke="#d97706"/></g><g font-size="13" fill="currentColor" text-anchor="middle"><text x="170" y="110">Shuffle</text><text x="56" y="166">A A A</text><text x="170" y="166">B B B</text><text x="284" y="166">C C C</text></g><g fill="none" stroke="#94a3b8"><rect x="10" y="143" width="92" height="39" rx="6"/><rect x="124" y="143" width="92" height="39" rx="6"/><rect x="238" y="143" width="92" height="39" rx="6"/></g></svg><small>GROUP BY / 大表 JOIN 常需要重新分发数据；热点 Key 可能导致个别 Worker 长尾。</small></div>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="sql"><code><span class="line"><span style="color:#F97583">SELECT</span><span style="color:#6A737D"> /*+ MAPJOIN(b) */</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">user_id</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">item_id</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">category_name</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> dwd_feed_event a</span></span>
+<span class="line"><span style="color:#F97583">LEFT JOIN</span><span style="color:#E1E4E8"> (</span></span>
+<span class="line"><span style="color:#F97583">    SELECT</span><span style="color:#E1E4E8"> category_id, category_name</span></span>
+<span class="line"><span style="color:#F97583">    FROM</span><span style="color:#E1E4E8"> dim_category </span><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261130'</span></span>
+<span class="line"><span style="color:#E1E4E8">) b </span><span style="color:#F97583">ON</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">category_id</span><span style="color:#F97583"> =</span><span style="color:#79B8FF"> b</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">category_id</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#79B8FF"> a</span><span style="color:#E1E4E8">.</span><span style="color:#79B8FF">ds</span><span style="color:#F97583"> =</span><span style="color:#9ECBFF"> '20261201'</span><span style="color:#E1E4E8">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E1E4E8">EXPLAIN</span></span>
+<span class="line"><span style="color:#F97583">SELECT</span><span style="color:#E1E4E8"> user_id, </span><span style="color:#79B8FF">COUNT</span><span style="color:#E1E4E8">(</span><span style="color:#F97583">*</span><span style="color:#E1E4E8">) </span><span style="color:#F97583">AS</span><span style="color:#E1E4E8"> cnt</span></span>
+<span class="line"><span style="color:#F97583">FROM</span><span style="color:#E1E4E8"> dwd_feed_event</span></span>
+<span class="line"><span style="color:#F97583">WHERE</span><span style="color:#E1E4E8"> ds </span><span style="color:#F97583">=</span><span style="color:#9ECBFF"> '20261201'</span></span>
+<span class="line"><span style="color:#F97583">GROUP BY</span><span style="color:#E1E4E8"> user_id;</span></span></code></pre>
+<table>
+<thead>
+<tr>
+<th>原理</th>
+<th>工程措施</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分区 / 列裁剪</td>
+<td>限定 ds；只读取需要字段</td>
+</tr>
+<tr>
+<td>谓词下推</td>
+<td>关联前尽早过滤无关记录</td>
+</tr>
+<tr>
+<td>Shuffle / Hash Join</td>
+<td>理解数据重新分发和内存开销</td>
+</tr>
+<tr>
+<td>MAPJOIN</td>
+<td>小表广播，受内存与引擎限制</td>
+</tr>
+<tr>
+<td>数据倾斜</td>
+<td>热点 Key 单独处理、加盐、提前聚合，必要时 SKEWJOIN</td>
+</tr>
+<tr>
+<td>ORDER BY / SORT BY</td>
+<td>全局排序与分区内排序的成本不同</td>
+</tr>
+<tr>
+<td>DISTRIBUTE BY / CLUSTER BY</td>
+<td>按键分发，后者还涉及排序</td>
+</tr>
+<tr>
+<td>幂等 / 血缘 / DAG</td>
+<td>每日覆盖分区、上游依赖、历史回补可复现</td>
+</tr>
+</tbody>
+</table>
+<p>UDF（普通函数）、UDAF（聚合函数）、UDTF（表值函数）适合自定义编码、序列聚合和复杂日志展开。但能用内置函数时优先使用，控制自定义函数版本与线上离线一致性。</p>
+<h2 id="15-学习路线与能力验收">15. 学习路线与能力验收</h2>
+<div class="rs-card" data-rs="check"><strong>推荐 SQL 能力清单</strong><progress value="0" max="12" data-progress></progress><small data-count>0 / 12</small><label><input type="checkbox">独立建表、分区写入和回补</label><label><input type="checkbox">解析 JSON / KV 埋点</label><label><input type="checkbox">窗口函数去重与 TopK</label><label><input type="checkbox">用户商品多窗口统计</label><label><input type="checkbox">曝光、点击、成交标签归因</label><label><input type="checkbox">画像特征 JOIN 与唯一性校验</label><label><input type="checkbox">有序行为序列与多路对齐</label><label><input type="checkbox">ItemCF 共现与召回池构建</label><label><input type="checkbox">负采样、时间切分与复现</label><label><input type="checkbox">发现数据膨胀、空值和信息泄漏</label><label><input type="checkbox">AB 指标与业务切片</label><label><input type="checkbox">分析 Shuffle 和任务长尾</label><small>勾选状态保存在当前浏览器本地。</small></div>
+<table>
+<thead>
+<tr>
+<th>学习阶段</th>
+<th>验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第 1–2 天</td>
+<td>独立建立分区表，完成日级写入</td>
+</tr>
+<tr>
+<td>第 3–4 天</td>
+<td>用户/商品多时间窗口统计</td>
+</tr>
+<tr>
+<td>第 5–6 天</td>
+<td>多表 JOIN 与 CTR、CTCVR 标签</td>
+</tr>
+<tr>
+<td>第 7–9 天</td>
+<td>点击序列、成交序列、TopK 和 ItemCF</td>
+</tr>
+<tr>
+<td>第 10–12 天</td>
+<td>完整精排样本、采样与质量检查</td>
+</tr>
+<tr>
+<td>第 13–14 天</td>
+<td>实验指标、执行计划和数据倾斜</td>
+</tr>
+</tbody>
+</table>
+<p>最终目标不是记住所有函数，而是能够解释每张表的数据粒度、标签定义、特征可用时间、关联关系、数据质量和计算成本，独立交付可重跑、可追溯、与线上口径一致的推荐数据 Pipeline。</p>
+<h2 id="参考资料">参考资料</h2>
+<ul>
+<li><a href="https://www.alibabacloud.com/help/en/maxcompute/overview-of-maxcompute-sql">MaxCompute SQL 概览</a></li>
+<li><a href="https://www.alibabacloud.com/help/en/maxcompute/aggregate-functions">MaxCompute 聚合函数</a> · <a href="https://www.alibabacloud.com/help/en/maxcompute/wm-concat">WM_CONCAT</a></li>
+<li><a href="https://help.aliyun.com/zh/maxcompute/string-functions">字符串函数</a> · <a href="https://help.aliyun.com/zh/maxcompute/date-functions">日期函数</a></li>
+<li><a href="https://www.alibabacloud.com/help/en/maxcompute/common-table-expressions-1">CTE</a> · <a href="https://www.alibabacloud.com/help/en/maxcompute/insert-or-update-data-into-a-table-or-a-static-partition">INSERT INTO / OVERWRITE</a> · <a href="https://www.alibabacloud.com/help/en/maxcompute/max-pt">MAX_PT</a></li>
+<li><a href="https://www.alibabacloud.com/help/en/maxcompute/user-guide/optimize-sql-statements">SQL 性能优化</a> · <a href="https://www.alibabacloud.com/help/en/maxcompute/mapjoin-hints">MAPJOIN</a></li>
+<li><a href="https://arxiv.org/abs/1804.07931">ESMM 原论文</a></li>
+</ul>
+</div><footer class="article-footer"><div class="post-tags" aria-label="文章标签"><a href="/tags/%E6%8E%A8%E8%8D%90%E7%B3%BB%E7%BB%9F/">#推荐系统</a><a href="/tags/SQL/">#SQL</a><a href="/tags/MaxCompute/">#MaxCompute</a><a href="/tags/%E6%95%B0%E6%8D%AE%E5%B7%A5%E7%A8%8B/">#数据工程</a><a href="/tags/%E7%89%B9%E5%BE%81%E5%B7%A5%E7%A8%8B/">#特征工程</a></div><p><a href="https://translate.google.com/translate?sl=zh-CN&amp;tl=en&amp;u=https%3A%2F%2Flizistack.cn%2Fnotes%2Frecommender-systems-sql%2F" target="_blank" rel="noreferrer">使用 Google 翻译阅读 ↗</a></p><p>如果这篇文章对你有帮助，欢迎写信和我交流。</p><a href="mailto:wlz2024fall@163.com">来信交流 →</a></footer><nav class="article-pagination" aria-label="文章导航" data-pagefind-ignore><span></span><a class="next-note" href="/notes/rag-evaluation-from-retrieval-to-answer/"><small>下一篇 →</small><strong>评估 RAG，不应该只看答案像不像</strong></a></nav><section class="article-related" aria-labelledby="related-heading" data-pagefind-ignore><p class="eyebrow">RELATED WRITING</p><h2 id="related-heading">相关阅读</h2><div><a href="/notes/ranking-model-offline-evaluation/"><span>推荐系统 · 2026年10月30日</span><strong>排序模型离线变好，为什么线上不一定更好</strong></a><a href="/notes/deepfm-reading/"><span>论文精读 · 2026年10月21日</span><strong>精读 DeepFM：一次学习低阶与高阶特征交互</strong></a><a href="/notes/engineering-note-template/"><span>工程实践 · 2026年10月18日</span><strong>一次推荐模型实验，应该留下哪些东西</strong></a></div></section><section class="article-discussion" aria-labelledby="discussion-heading" data-pagefind-ignore><p class="eyebrow">DISCUSSION</p><h2 id="discussion-heading">讨论</h2><script src="https://giscus.app/client.js" data-repo="wanglizhi-817/lizi-stack-comments" data-repo-id="R_kgDOVi4hsg" data-category="Announcements" data-category-id="DIC_kwDOVi4hss4DKYbz" data-mapping="specific" data-term="recommender-systems-sql" data-strict="1" data-reactions-enabled="1" data-emit-metadata="0" data-input-position="top" data-theme="light" data-lang="zh-CN" data-loading="lazy" crossorigin="anonymous" async></script><noscript>请启用 JavaScript 以加载评论。</noscript></section></div><aside class="article-aside" aria-label="本篇目录" data-pagefind-ignore><nav class="table-of-contents" aria-label="本篇目录"><p>本篇目录</p><ol><li><a href="#1-推荐系统的数据生产链路" data-toc-link>1. 推荐系统的数据生产链路</a></li><li><a href="#2-sql-基础原理与速查" data-toc-link>2. SQL 基础原理与速查</a></li><li><a href="#3-建表查表与分区" data-toc-link>3. 建表、查表与分区</a></li><li><a href="#4-聚合函数countsumavgmaxmin" data-toc-link>4. 聚合函数：COUNT、SUM、AVG、MAX、MIN</a></li><li><a href="#5-join曝光标签与特征关联" data-toc-link>5. JOIN：曝光、标签与特征关联</a></li><li><a href="#6-窗口函数去重topk时间窗口" data-toc-link>6. 窗口函数：去重、TopK、时间窗口</a></li><li><a href="#7-条件空值与类型转换" data-toc-link>7. 条件、空值与类型转换</a></li><li><a href="#8-字符串json-与-kv-埋点解析" data-toc-link>8. 字符串、JSON 与 KV 埋点解析</a></li><li><a href="#9-日期函数与历史特征时间窗口" data-toc-link>9. 日期函数与历史特征时间窗口</a></li><li><a href="#10-序列复杂数据类型及特征工程" data-toc-link>10. 序列、复杂数据类型及特征工程</a></li><li><a href="#11-数学函数特征平滑与负采样" data-toc-link>11. 数学函数、特征平滑与负采样</a></li><li><a href="#12-完整实战ctr--ctcvr-精排样本" data-toc-link>12. 完整实战：CTR + CTCVR 精排样本</a></li><li><a href="#13-数据质量时间穿越与-ab-实验" data-toc-link>13. 数据质量、时间穿越与 AB 实验</a></li><li><a href="#14-分布式性能采样复现与调度" data-toc-link>14. 分布式性能、采样复现与调度</a></li><li><a href="#15-学习路线与能力验收" data-toc-link>15. 学习路线与能力验收</a></li><li><a href="#参考资料" data-toc-link>参考资料</a></li></ol></nav></aside></div></article></main><footer class="site-footer" data-pagefind-ignore><div class="footer-inner"><p>© 2026 吃栗子不 · Don’t compare</p><a href="/rss.xml">RSS</a></div><p class="site-stats"><span class="site-stats__counter"><span class="site-stats__counts" data-site-stats-counts hidden><span class="site-stats__item">全站访问（PV） <b data-site-pv></b></span><span class="site-stats__separator" aria-hidden="true">·</span><span class="site-stats__item">全站访客（UV） <b data-site-uv></b></span></span><span class="site-stats__status" data-site-stats-status role="status" aria-live="polite">统计加载中…</span></span><span class="site-stats__separator" aria-hidden="true">·</span><span class="site-stats__item">Powered by <a href="https://astro.build/" rel="noreferrer" target="_blank">Astro</a></span></p></footer><script>(function(){const copyLabel = "复制";
+const copiedLabel = "已复制";
+const statsUnavailableLabel = "统计暂不可用";
+const statsEndpoint = "https://lizi-stack-analytics.vercel.app/api/public/blog-stats";
+
+      (() => {
+        const status = document.querySelector('[data-site-stats-status]');
+        const counts = document.querySelector('[data-site-stats-counts]');
+        const articleViews = document.querySelector('[data-article-views]');
+
+        const isValidStats = (stats) => {
+          const pvValue = stats?.pv;
+          const uvValue = stats?.uv;
+          return Number.isSafeInteger(pvValue)
+            && Number.isSafeInteger(uvValue)
+            && pvValue >= 0
+            && uvValue >= 0
+            && uvValue <= pvValue;
+        };
+
+        const showFailure = () => {
+          if (counts) counts.hidden = true;
+          if (status) {
+            status.hidden = false;
+            status.textContent = statsUnavailableLabel;
+          }
+        };
+
+        const showStats = (stats) => {
+          if (!isValidStats(stats)) throw new Error('Invalid statistics');
+
+          const pvValue = stats.pv;
+          const uvValue = stats.uv;
+
+          const pv = document.querySelector('[data-site-pv]');
+          const uv = document.querySelector('[data-site-uv]');
+          if (pv) pv.textContent = pvValue.toLocaleString();
+          if (uv) uv.textContent = uvValue.toLocaleString();
+          if (counts) counts.hidden = false;
+          if (status) status.hidden = true;
+        };
+
+        const showArticleViews = (stats) => {
+          if (!articleViews || !isValidStats(stats)) return;
+          const articlePv = articleViews.querySelector('[data-article-pv]');
+          if (!articlePv) return;
+          articlePv.textContent = stats.pv.toLocaleString();
+          articleViews.hidden = false;
+        };
+
+        const loadSiteStats = async () => {
+          if (!statsEndpoint) {
+            showFailure();
+            return;
+          }
+
+          const controller = new AbortController();
+          let settled = false;
+          const timer = window.setTimeout(() => {
+            settled = true;
+            controller.abort();
+            showFailure();
+          }, 10000);
+
+          try {
+            const endpoint = new URL(statsEndpoint, window.location.href);
+            if (articleViews) endpoint.searchParams.set('path', window.location.pathname);
+            const response = await fetch(endpoint, {
+              credentials: 'omit',
+              signal: controller.signal
+            });
+            if (!response.ok) throw new Error('Statistics unavailable');
+            const result = await response.json();
+            if (settled || result?.source !== 'umami-self-hosted') return;
+            showStats(result.site);
+            showArticleViews(result.page);
+          } catch {
+            if (!settled) showFailure();
+          } finally {
+            settled = true;
+            window.clearTimeout(timer);
+          }
+        };
+
+        loadSiteStats();
+
+        document.querySelectorAll('.prose pre').forEach((block) => {
+          const code = block.querySelector('code');
+          if (!code || block.querySelector('.copy-code')) return;
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'copy-code';
+          button.textContent = copyLabel;
+          button.addEventListener('click', async () => {
+            const value = code.textContent ?? '';
+            try {
+              await navigator.clipboard.writeText(value);
+            } catch {
+              return;
+            }
+            button.textContent = copiedLabel;
+            button.classList.add('is-copied');
+            window.setTimeout(() => {
+              button.textContent = copyLabel;
+              button.classList.remove('is-copied');
+            }, 1600);
+          });
+          block.appendChild(button);
+        });
+
+        const tocEntries = [...document.querySelectorAll('[data-toc-link]')].map((link) => {
+          const hash = link.getAttribute('href')?.slice(1) ?? '';
+          let id = hash;
+          try { id = decodeURIComponent(hash); } catch { /* Keep the original hash. */ }
+          return { link, id };
+        }).filter(({ id }) => id);
+
+        if (tocEntries.length > 0) {
+          const seen = new Set();
+          const headings = tocEntries
+            .map(({ id }) => document.getElementById(id))
+            .filter((heading) => heading && !seen.has(heading.id) && seen.add(heading.id));
+          let activeId = '';
+          let frame = 0;
+
+          const setActive = (id) => {
+            if (!id || id === activeId) return;
+            activeId = id;
+            tocEntries.forEach(({ link, id: linkId }) => {
+              const active = linkId === id;
+              link.classList.toggle('is-active', active);
+              if (active) link.setAttribute('aria-current', 'location');
+              else link.removeAttribute('aria-current');
+            });
+          };
+
+          const updateActiveHeading = () => {
+            frame = 0;
+            const readingLine = Math.min(180, window.innerHeight * .28);
+            let current = headings[0]?.id ?? '';
+            headings.forEach((heading) => {
+              if (heading.getBoundingClientRect().top <= readingLine) current = heading.id;
+            });
+            const atPageEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 12;
+            if (atPageEnd && headings.length > 0) current = headings[headings.length - 1].id;
+            setActive(current);
+          };
+
+          const requestUpdate = () => {
+            if (!frame) frame = window.requestAnimationFrame(updateActiveHeading);
+          };
+
+          window.addEventListener('scroll', requestUpdate, { passive: true });
+          window.addEventListener('resize', requestUpdate);
+          window.addEventListener('hashchange', requestUpdate);
+          tocEntries.forEach(({ link, id }) => link.addEventListener('click', () => setActive(id)));
+          updateActiveHeading();
+        }
+
+        const mobileMenu = document.querySelector('.mobile-menu');
+        if (mobileMenu instanceof HTMLDetailsElement) {
+          const summary = mobileMenu.querySelector('summary');
+          const closeMenu = () => {
+            if (mobileMenu.open) mobileMenu.open = false;
+          };
+
+          document.addEventListener('click', (event) => {
+            if (mobileMenu.open && event.target instanceof Node && !mobileMenu.contains(event.target)) {
+              closeMenu();
+            }
+          });
+
+          document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || !mobileMenu.open) return;
+            closeMenu();
+            if (summary instanceof HTMLElement) summary.focus();
+          });
+
+          mobileMenu.querySelectorAll('nav a').forEach((link) => link.addEventListener('click', closeMenu));
+        }
+
+      })();
+    })();</script></body></html>
